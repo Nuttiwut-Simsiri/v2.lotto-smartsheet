@@ -54,6 +54,8 @@ Consequences:
 
 `rewards, HPNumbers, topTwoDigit, botTwoDigit, topThreeDigit, botThreeDigit1, botThreeDigit2, allWinOrders`.
 
+`rewards` is still persisted but **no longer read** since the payout rates became fixed (2026-12-16). It is left in place so existing browsers load without a migration; remove it together with a `persist` version bump.
+
 `setHPN` mutates the stored object in place before calling `set` (works today, but fragile).
 
 ## 5. Cloud store (Upstash Redis)

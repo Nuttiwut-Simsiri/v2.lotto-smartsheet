@@ -74,8 +74,8 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Risk:** **High** (financial). **Must stay:** yes, same formulas.
 
 ## F11. Payout rates (`/rewards`, left)
-* **Behavior:** four editable rates (3 บน, 3 โต๊ด, 3 ล่าง, 2 บน/ล่าง), saved on each keystroke.
-* **Known problems:** free text (non-numeric breaks prize maths); device-only.
+* **Behavior:** shows the four **fixed** rates read-only (3 บน 550, 3 โต๊ด 100, 3 ล่าง 120, 2 บน/ล่าง 70), from `src/domain/rates.ts`. Until 2026-12-16 they were editable per device.
+* **Known problems:** none since the rates became fixed. Changing a rate now needs a code change.
 * **Risk:** Medium. **Must stay:** yes.
 
 ## F12. Half-pay numbers (`/rewards`, right)

@@ -135,14 +135,14 @@ Inputs (stored in localStorage only):
 | 3 ตัว บน | `topThreeDigit` |
 | 3 ตัว ล่าง (1), (2) | `botThreeDigit1`, `botThreeDigit2` |
 
-Payout rates (`rewards`, strings, read with `parseInt`). Defaults:
+Payout rates are **fixed** in [src/domain/rates.ts](../../src/domain/rates.ts) (owner decision, 2026-12-16; previously editable per device with defaults 900 / 150 / 450 / 90). They are strings read with `parseInt`, as before.
 
-| Rate | Key | Default | Used for |
+| Rate | Key | Fixed value | Used for |
 |---|---|---|---|
-| 3 บน | `topThreeDigit` | 900 | 3-digit top |
-| 3 โต๊ด | `todThreeDigit` | 150 | 3-digit tod |
-| 3 ล่าง | `botThreeDigit` | 450 | 3-digit bottom |
-| 2 บน,ล่าง | `top2Digit` | 90 | **both** 2-digit top **and** 2-digit bottom |
+| 3 บน | `topThreeDigit` | 550 | 3-digit top |
+| 3 โต๊ด | `todThreeDigit` | 100 | 3-digit tod |
+| 3 ล่าง | `botThreeDigit` | 120 | 3-digit bottom |
+| 2 บน,ล่าง | `top2Digit` | 70 | **both** 2-digit top **and** 2-digit bottom |
 
 ### 5.1 Half-pay (เลขอั้น / จ่ายครึ่ง) list
 

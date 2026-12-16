@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed payout rates (owner decision, 2026-12-16)
+
+**Changed (calculation input, approved)**
+- Payout rates are fixed constants in `src/domain/rates.ts`: 3 บน 550, 3 โต๊ด 100, 3 ล่าง 120, 2 บน/ล่าง 70. `/payment` uses them instead of the per-device editable values, and the rates card on `/rewards` is read-only. The prize formula is unchanged.
+- Tests in `src/domain/rates.test.ts` pin the values and the prize each one pays.
+
+**Note**
+- The old editable `rewards` value is still stored in each browser but ignored; it will be removed with a store version bump.
+
 ### Milestone 1: Safety net (no change to calculations or visible behavior)
 
 **Added**

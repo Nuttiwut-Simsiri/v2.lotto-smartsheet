@@ -2,8 +2,9 @@
 import useCustomStore from "@/hooks/useCustomStore";
 import { useRewardnHPStore } from "@/hooks/useRewardStore";
 import { useMainStore } from "@/hooks/useMainStore";
-import { Rewards, HPNumbersProps } from "@/types/rewards";
+import { HPNumbersProps } from "@/types/rewards";
 import { DrawResults, findWinningOrders, groupWinnersByName, totalPrize } from "@/domain/prize";
+import { PAYOUT_RATES } from "@/domain/rates";
 import { useEffect, useState } from "react";
 import { CreditCard, Trophy, CheckCircle2, AlertTriangle, Hash, Share2, Printer, Eye } from "lucide-react";
 import { CongratulationModal } from "@/components/payment/CongratulationModal";
@@ -49,7 +50,6 @@ export default function PaymentPage() {
   const bot3digit1 = useCustomStore(useRewardnHPStore, (state: any) => state.botThreeDigit1)
   const bot3digit2 = useCustomStore(useRewardnHPStore, (state: any) => state.botThreeDigit2)
   const orders = useCustomStore(useMainStore, (state: any) => state.orders)
-  const rewards: Rewards = useCustomStore(useRewardnHPStore, (state: any) => state.rewards)
   const HPNumbers: HPNumbersProps = useCustomStore(useRewardnHPStore, (state: any) => state.HPNumbers)
 
   const setRewardDigit = useRewardnHPStore((state) => state.setRewardDigit)
@@ -57,7 +57,8 @@ export default function PaymentPage() {
 
   const results: DrawResults = { top2digit, bot2digit, top3digit, bot3digit1, bot3digit2 }
   // Prize rules live in src/domain/prize.ts (see docs/audit/BUSINESS_LOGIC_MAP.md §5).
-  const winOrders = findWinningOrders(orders, results, rewards, HPNumbers)
+  // Payout rates are fixed (src/domain/rates.ts).
+  const winOrders = findWinningOrders(orders, results, PAYOUT_RATES, HPNumbers)
   const totalReward = totalPrize(winOrders)
 
   useEffect(() => {

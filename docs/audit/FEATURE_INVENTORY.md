@@ -37,6 +37,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Behavior:** customer name with colour dot and "สลับสี" (new colour); number (2–3 digits); price; 12 type buttons; live preview of the rows that will be created; "เพิ่มลงรายการชุดนี้" / Enter stages them and refocuses the number field; staged list with per-row remove; "ล้างรายการชั่วคราว" clears staging; "ยืนยันและบันทึกข้อมูลทั้งหมด (n)" commits.
 * **Dependencies:** `useMainStore` (`editNewOrder`, `stageCurrentOrder`, `commitStagedOrders`…), `calculatePreviewOrders`, `consolidateOrders`.
 * **Known problems:** no number validation (B3); empty name allowed (B4); new colour per open creates a separate customer for an existing name (§3 of the logic map); large modal on phones with the preview list below the form; price `step=5` arrows are not useful on touch.
+* **Since Milestone 4** (`src/components/entry/EntrySheet.tsx`, owner's decisions 2026-12-17): full screen on phones with an on-screen number pad pinned at the bottom (the phone keyboard no longer opens for number and price); recent customers as one-tap chips (most recent first); quick amounts 5 10 20 50 100; the type as 6 buttons plus a "ชุด (กลับเลข)" switch (the same 12 types); โต๊ด buttons are off for a 2-digit number; a line shows what will be added and its total; the "เพิ่ม" button shows how many entries are waiting; tablet: form and waiting list side by side; desktop: form, pad and list in three columns. Staging and "บันทึก" work as before. A hardware keyboard still types into the fields (Enter adds).
 * **Risk:** **High** (core workflow, calculation entry point). **Must stay:** yes, including staging, rapid entry, and the 12 types.
 
 ## F4. Customer list and filter (home sidebar)
@@ -48,13 +49,15 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 ## F5. Per-customer order management ("แก้ไข" modal)
 * **Behavior:** add orders for this customer directly (same 12 types), live preview, list of this customer's existing orders with per-row delete, "ยืนยันการแก้ไขข้อมูล" closes and recomputes totals.
 * **Dependencies:** `addOrderForUser`, `removeOrder`, `makePreviewOrderForUser`.
-* **Known problems:** cleared price stores `NaN` (B1); empty number can be added (B2); delete has no confirmation or undo; existing rows cannot be edited.
+* **Known problems:** cleared price stores `NaN` (B1, fixed in Milestone 2); empty number can be added (B2, fixed in Milestone 2).
+* **Since Milestone 4:** same form and number pad as F3; a deleted order can be restored from the "เลิกทำ" bar for 8 seconds.
 * **Risk:** **High**. **Must stay:** yes.
 
 ## F6. Order table (home)
 * **Behavior:** columns ชื่อ, หมายเลข, บน, โต๊ด, ล่าง, รวม; customer colour on name; รวม shows the customer subtotal on the customer's last row; count of all orders in the heading; empty state.
-* **Known problems:** fixed `min-width: 600px` forces horizontal scrolling on phones; heading count ignores the active filter; no virtualization (fine at current sizes).
-* **Risk:** Low. **Must stay:** yes (layout may change on mobile).
+* **Known problems:** heading count ignores the active filter; no virtualization (fine at current sizes).
+* **Since Milestone 4:** one card per customer (name, number of entries, total) with columns เลข, บน, โต๊ด, ล่าง; no horizontal scrolling on phones. Tapping a row opens "แก้ไขเลข …": change บน/โต๊ด/ล่าง with the number pad, or delete; both can be undone from the "เลิกทำ" bar. Above the list, this round's totals: amount, entries, 2-digit / 3-digit, บน / โต๊ด / ล่าง.
+* **Risk:** Low. **Must stay:** yes.
 
 ## F7. Start a new round ("เริ่มงวดใหม่", was "ลบทั้งหมด")
 * **Behavior (since Milestone 2):** confirmation dialog, then the current round moves to history and an empty round starts (results empty, half-pay lists kept). History (`/history`, "ประวัติ" in the navigation) shows the newest 4 closed rounds with results, totals, commission, prizes, dealer balance and per-customer lines; a round can be reopened while the current round has no orders.
@@ -96,10 +99,9 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Behavior:** red/gold 760 px slip per winner with each winning number, bet label and prize, total; shared as JPEG.
 * **Risk:** Medium. **Must stay:** yes; treat design as frozen unless asked.
 
-## F15. Bottom navigation
-* **Behavior:** floating pill with 4 destinations; hidden on `/auth/*`.
-* **Known problems:** uses `router.replace` on buttons (the browser back button does not return to the previous tab; no link semantics); active dot is positioned against the wrong ancestor.
-* **Risk:** Low. **Must stay:** all 4 destinations.
+## F15. Navigation
+* **Since Milestone 3:** `AppShell`: bottom tab bar on phones, icon rail on tablets, sidebar on desktop; links (back button works), 5 destinations including ประวัติ; hidden on `/auth/*`.
+* **Risk:** Low. **Must stay:** all destinations.
 
 ---
 
@@ -108,11 +110,11 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 | Item | Location |
 |---|---|
 | ~~`HomeClient` (an older copy of the home page)~~ | removed in Milestone 2 |
-| `addOrder`, `editOrder`, `changeColor`, `setSummaryOrders` store actions | [src/hooks/useMainStore.tsx](../../src/hooks/useMainStore.tsx) |
+| `addOrder`, `editOrder`, `changeColor`, `setSummaryOrders` store actions (still unused after Milestone 4) | [src/hooks/useMainStore.tsx](../../src/hooks/useMainStore.tsx) |
 | ~~`deleteOrdersFromCloud`~~ | removed in Milestone 2 with `kvActions.ts` |
 | `groupBy` | [src/utils/lotteryUtils.ts](../../src/utils/lotteryUtils.ts#L7) |
 | `useDebounce` | [src/hooks/useDebounce.tsx](../../src/hooks/useDebounce.tsx) |
 | ~~Duplicate `nPermute`~~ | removed in Milestone 1 |
 | `handlePrint` (no button) | [BillDetailsModal.tsx](../../src/components/payment/BillDetailsModal.tsx#L28) |
-| `tailwind.config.ts` (v3 format, ignored by Tailwind v4) | repo root |
+| ~~`tailwind.config.ts`~~ | removed in Milestone 1 |
 | `src/app/public/*.svg`, `public/*.svg` (template assets) | |

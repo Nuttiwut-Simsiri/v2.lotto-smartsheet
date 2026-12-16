@@ -1,5 +1,5 @@
 "use client"
-import useCustomStore from "@/hooks/useCustomStore";
+import { useClientStore } from "@/hooks/useClientStore";
 import { useRewardnHPStore } from "@/hooks/useRewardStore";
 import { useMainStore } from "@/hooks/useMainStore";
 import { HPNumbersProps } from "@/types/rewards";
@@ -45,13 +45,13 @@ const WinningInput = ({ label, value, onChange, maxLength }: any) => {
 };
 
 export default function PaymentPage() {
-  const top2digit = useCustomStore(useRewardnHPStore, (state: any) => state.topTwoDigit)
-  const bot2digit = useCustomStore(useRewardnHPStore, (state: any) => state.botTwoDigit)
-  const top3digit = useCustomStore(useRewardnHPStore, (state: any) => state.topThreeDigit)
-  const bot3digit1 = useCustomStore(useRewardnHPStore, (state: any) => state.botThreeDigit1)
-  const bot3digit2 = useCustomStore(useRewardnHPStore, (state: any) => state.botThreeDigit2)
-  const orders = useCustomStore(useMainStore, (state: any) => state.orders)
-  const HPNumbers: HPNumbersProps = useCustomStore(useRewardnHPStore, (state: any) => state.HPNumbers)
+  const top2digit = useClientStore(useRewardnHPStore, (state: any) => state.topTwoDigit)
+  const bot2digit = useClientStore(useRewardnHPStore, (state: any) => state.botTwoDigit)
+  const top3digit = useClientStore(useRewardnHPStore, (state: any) => state.topThreeDigit)
+  const bot3digit1 = useClientStore(useRewardnHPStore, (state: any) => state.botThreeDigit1)
+  const bot3digit2 = useClientStore(useRewardnHPStore, (state: any) => state.botThreeDigit2)
+  const orders = useClientStore(useMainStore, (state: any) => state.orders)
+  const HPNumbers: HPNumbersProps = useClientStore(useRewardnHPStore, (state: any) => state.HPNumbers)
 
   const setRewardDigit = useRewardnHPStore((state) => state.setRewardDigit)
 

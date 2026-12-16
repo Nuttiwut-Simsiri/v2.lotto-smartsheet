@@ -24,7 +24,7 @@ Severity: **Critical** = can lose or miscount money/data · **High** = blocks a 
 | High | Duplicated logic | `nPermute` ×2; "merge + sort + derive customers" block ×4 in the store; filter + table ×2 (`HomeClient` vs `OrderTable`); delete modal ×2; type list ×2 |
 | Medium | One 450-line store mixes domain logic, UI state (modals' form, preview, filter), and network sync | `useMainStore.tsx` |
 | Medium | Derived state is stored and kept in sync by hand | `uniqOrder`, `summaryOrders`, `total`, `currentAmount`, `order.sum` |
-| Medium | `useCustomStore` hydration workaround causes a double render and `undefined` on first render for every subscriber; it also re-reads the store only on the next store change, which made the home order table appear ~4.7 s late (after the first sync attempt) | `useCustomStore.tsx`. `OrderTable` was moved to direct selectors + `useMounted` in Milestone 3 (table now at ~0.25 s); the other users move in Milestones 4–6 |
+| ~~Medium~~ | ~~`useCustomStore` hydration workaround (one store change late)~~ | **Removed in Milestone 4**: replaced by `useClientStore` (reads the store directly, `undefined` only during server render and hydration); every page shows its data within about 0.1–0.4 s |
 | Medium | Prize total is pushed into a store from a page effect instead of being derived | `setAllWinOrders` in `/payment` |
 | Low | Customer identity (`name`+`color`) is implicit and used inconsistently | see BUSINESS_LOGIC_MAP §3 |
 
@@ -74,13 +74,13 @@ No measurement shows a real performance problem today; these are noted so later 
 
 | Sev | Item |
 |---|---|
-| High | Tables have fixed min-widths (600–780 px) → horizontal scrolling on every phone |
+| High | Tables have fixed min-widths (600–780 px) → horizontal scrolling on every phone. The home order list was fixed in Milestone 4; `/summary` and `/payment` remain (Milestone 6) |
 | High | Draw-result inputs lack `inputMode="numeric"` |
 | ~~High~~ | ~~Pinch-zoom disabled~~ **Fixed in Milestone 3** (viewport allows zoom) |
 | ~~Medium~~ | ~~`<html lang="en">` for Thai content~~ **Fixed in Milestone 3** (`lang="th"`) |
 | ~~Medium~~ | ~~Bottom nav uses `router.replace` on `<button>`s~~ **Fixed in Milestone 3**: navigation is links (`AppShell`), with back navigation and `aria-current` |
-| Medium | Single-order delete has no confirmation or undo |
-| Medium | Existing orders cannot be edited, only deleted and re-entered |
+| ~~Medium~~ | ~~Single-order delete has no confirmation or undo~~ **Fixed in Milestone 4**: "เลิกทำ" for 8 s |
+| ~~Medium~~ | ~~Existing orders cannot be edited~~ **Fixed in Milestone 4**: tap a row to change its amounts |
 | Medium | Icon-only buttons lack accessible labels (`aria-label`). Milestone 3 added labels to the shell, sheets, sidebar, bill and paid controls; the rest follow in Milestones 4–6 |
 | Low | Nav labels are ambiguous: "รางวัล" opens rates settings, "จ่ายเงิน" opens results/winners |
 | Low | Visual styles repeated inline (≈ 40 near-identical class strings for cards, inputs, buttons) instead of components. Milestone 3 added `src/components/ui/` (Sheet, Button, IconButton, ConfirmDialog, PageHeader, EmptyState) and colour tokens; inputs and cards are next |

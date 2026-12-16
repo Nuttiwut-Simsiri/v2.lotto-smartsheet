@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import useCustomStore from "@/hooks/useCustomStore";
+import { useClientStore } from "@/hooks/useClientStore";
 import { useMainStore } from "@/hooks/useMainStore";
 import { useRewardnHPStore } from "@/hooks/useRewardStore";
 import { findWinningOrders, totalPrize, type DrawResults } from "@/domain/prize";
@@ -14,13 +14,13 @@ import type { HPNumbersProps } from "@/types/rewards";
  * Undefined until the stores have loaded in the browser.
  */
 export function usePrizeTotal(): number | undefined {
-  const orders = useCustomStore(useMainStore, (s: { orders: Order[] }) => s.orders);
-  const top2digit = useCustomStore(useRewardnHPStore, (s) => s.topTwoDigit);
-  const bot2digit = useCustomStore(useRewardnHPStore, (s) => s.botTwoDigit);
-  const top3digit = useCustomStore(useRewardnHPStore, (s) => s.topThreeDigit);
-  const bot3digit1 = useCustomStore(useRewardnHPStore, (s) => s.botThreeDigit1);
-  const bot3digit2 = useCustomStore(useRewardnHPStore, (s) => s.botThreeDigit2);
-  const halfPay = useCustomStore(useRewardnHPStore, (s: { HPNumbers: HPNumbersProps }) => s.HPNumbers);
+  const orders = useClientStore(useMainStore, (s: { orders: Order[] }) => s.orders);
+  const top2digit = useClientStore(useRewardnHPStore, (s) => s.topTwoDigit);
+  const bot2digit = useClientStore(useRewardnHPStore, (s) => s.botTwoDigit);
+  const top3digit = useClientStore(useRewardnHPStore, (s) => s.topThreeDigit);
+  const bot3digit1 = useClientStore(useRewardnHPStore, (s) => s.botThreeDigit1);
+  const bot3digit2 = useClientStore(useRewardnHPStore, (s) => s.botThreeDigit2);
+  const halfPay = useClientStore(useRewardnHPStore, (s: { HPNumbers: HPNumbersProps }) => s.HPNumbers);
 
   return useMemo(() => {
     if (!orders) return undefined;

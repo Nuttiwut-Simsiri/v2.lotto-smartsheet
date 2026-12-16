@@ -4,12 +4,12 @@ import AdminSummaryTable from "@/components/admin/AdminSummaryTable";
 import SummaryTable from "@/components/summary/SummaryTable";
 import { BarChart3, PieChart, Wallet } from 'lucide-react';
 import { PageHeader } from "@/components/ui/PageHeader";
-import useCustomStore from "@/hooks/useCustomStore";
+import { useClientStore } from "@/hooks/useClientStore";
 import { useMainStore } from "@/hooks/useMainStore";
 
 /** Time of the last successful cloud sync (it used to show the page's render time). */
 function LastSynced() {
-  const lastSynced = useCustomStore(useMainStore, (s: { lastSynced: number | null }) => s.lastSynced)
+  const lastSynced = useClientStore(useMainStore, (s: { lastSynced: number | null }) => s.lastSynced)
   return (
     <span className="rounded-full bg-surface-2 px-3 py-1 text-xs text-ink-2">
       {lastSynced ? `ซิงก์ล่าสุด ${new Date(lastSynced).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : 'ยังไม่ได้ซิงก์'}

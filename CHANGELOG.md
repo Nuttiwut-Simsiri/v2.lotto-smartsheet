@@ -2,7 +2,39 @@
 
 ## Unreleased
 
-### Milestone 3: Design system and responsive shell (not yet approved)
+### Milestone 4: Purchase entry (approved 2026-12-17)
+
+The owner's decisions (2026-12-17): an on-screen number pad; the bet type as 6 buttons plus a "ชุด (กลับเลข)" switch; quick amounts 5 10 20 50 100. No calculation changed: entries still go through `calculatePreviewOrders`, `validateNewOrder` and the store's staging, merging and totals.
+
+**Added**
+- Entry sheet (`src/components/entry/`):
+  - full screen on phones, with number, price, the "what will be added" line and the number pad pinned at the bottom, so typing a number and pressing "เพิ่ม" never needs scrolling;
+  - recent customers as one-tap chips, most recent first;
+  - quick amounts and the 6 type buttons with the ชุด switch (they produce the same 12 type strings; a test checks this);
+  - tablet: form and waiting list side by side; desktop: three columns.
+- Edit an order in place: tap a row on the home list to change บน / โต๊ด / ล่าง, or delete it. Checks: whole baht, not negative, at least one amount above 0; a 2-digit number cannot get a new or larger โต๊ด (an old row that already has one keeps it).
+- Undo: after an edit or a delete, a "เลิกทำ" bar for 8 seconds. Undoing a delete puts the row back where it was, with the customer's paid mark if the delete had dropped it.
+- This round's totals above the home list: amount, entries, 2-digit / 3-digit, บน / โต๊ด / ล่าง (`src/domain/totals.ts`).
+- The "เพิ่ม" button shows how many entries are waiting to be saved.
+- Tests: number pad, type mapping, totals, recent customers, edit checks, edit/delete/undo in the store, the undo bar (201 in total).
+
+**Changed**
+- Home order list: one card per customer (name, number of entries, total) instead of one wide table; no sideways scrolling on phones. The "รวม" column is replaced by the total in each customer's header.
+- The per-customer "แก้ไข" sheet uses the same form and number pad; its delete can be undone; the number field now starts empty when it opens.
+- Number field accepts digits only (at most 3) as you type; price is whole baht, at most 6 digits (999,999). Before, other characters could be typed and were refused at "เพิ่ม".
+- With no type chosen yet, "บน" is shown selected (the app already treated it as บน).
+- "ล้างรายการชั่วคราว" is now "ล้างทั้งหมด" above the waiting list. The sheet's "ยกเลิก" button is gone: the close button does the same (waiting entries are kept, as before).
+- `useCustomStore` replaced by `useClientStore` on every page (it showed data one store change late).
+- Dark theme retuned (owner's feedback 2026-12-17: layers blended together and it felt dull; keep the blue buttons). Deep blue-tinted background with clearly lighter cards, card borders and a soft shadow, a blue-violet glow at the top of the page, gradient page-header icons and main buttons, a coloured "ยอดรวม" tile, customer card headers tinted with the customer's colour, and a highlight behind the active tab on phones. All text still meets WCAG AA contrast. The light theme is unchanged (checked pixel by pixel against the previous screenshots).
+
+**Removed**
+- `KeypadInput.tsx`, `NumberRow.tsx`, `useCustomStore.tsx`.
+
+**Measured** (same method as Milestone 3)
+- Client JS 229 → 232 KB gzip; CSS unchanged (10 KB gzip).
+- Time until each page shows its stored figures (production build, phone size, local server): home 0.36 s, summary 0.19 s, payment 0.12 s, history 0.11 s.
+
+### Milestone 3: Design system and responsive shell (approved 2026-12-17)
 
 The owner's decisions (2026-12-17): remove DaisyUI; dark theme plus a light "paper" theme with a toggle. No calculation or stored data changed.
 

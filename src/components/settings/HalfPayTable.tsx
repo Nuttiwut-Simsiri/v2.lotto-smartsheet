@@ -1,11 +1,11 @@
 "use client"
 import { useState, useEffect } from "react";
-import useCustomStore from "@/hooks/useCustomStore";
+import { useClientStore } from "@/hooks/useClientStore";
 import { useRewardnHPStore } from "@/hooks/useRewardStore";
 import { Calendar, AlertCircle } from 'lucide-react';
 
 export default function HalfPayTable() {
-    const storeHPData = useCustomStore(useRewardnHPStore, (state: any) => state.HPNumbers)
+    const storeHPData = useClientStore(useRewardnHPStore, (state: any) => state.HPNumbers)
     const setHPN = useRewardnHPStore((state) => state.setHPN)
 
     // Local state to handle inputs smoothly

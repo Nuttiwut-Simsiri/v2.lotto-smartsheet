@@ -4,11 +4,11 @@ import { Search, Edit2, Check, X as CloseIcon } from 'lucide-react';
 import UserOrdersConfig from '@/components/payment/UserOrdersConfig';
 import { IconButton } from '@/components/ui/Button';
 import { useMainStore } from '@/hooks/useMainStore';
-import useCustomStore from '@/hooks/useCustomStore';
+import { useClientStore } from '@/hooks/useClientStore';
 
 export const CustomerSidebar = () => {
-    const uniqOrder = useCustomStore(useMainStore, (state: any) => state.uniqOrder)
-    const filterKeyword = useCustomStore(useMainStore, (state: any) => state.filterKeyword)
+    const uniqOrder = useClientStore(useMainStore, (state: any) => state.uniqOrder)
+    const filterKeyword = useClientStore(useMainStore, (state: any) => state.filterKeyword)
     const changeKeyword = useMainStore((state) => state.changeKeyword)
     const updateCustomerName = useMainStore((state) => state.updateCustomerName);
 

@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { History, CalendarCheck, Check, RotateCcw, ChevronDown } from "lucide-react";
 import { useRoundStore } from "@/hooks/useRoundStore";
 import { useMainStore } from "@/hooks/useMainStore";
-import useCustomStore from "@/hooks/useCustomStore";
+import { useClientStore } from "@/hooks/useClientStore";
 import { MAX_HISTORY, type Round } from "@/domain/workspace";
 import { roundReport } from "@/domain/roundReport";
 import { agentPaysDealer } from "@/domain/settlement";
@@ -127,8 +127,8 @@ function RoundCard({ round, canReopen }: { round: Round; canReopen: boolean }) {
 }
 
 export default function HistoryPage() {
-  const history = useCustomStore(useRoundStore, (s: { history: Round[] }) => s.history);
-  const currentOrders = useCustomStore(useMainStore, (s: { orders: Order[] }) => s.orders);
+  const history = useClientStore(useRoundStore, (s: { history: Round[] }) => s.history);
+  const currentOrders = useClientStore(useMainStore, (s: { orders: Order[] }) => s.orders);
   const canReopen = (currentOrders?.length ?? 1) === 0;
 
   return (

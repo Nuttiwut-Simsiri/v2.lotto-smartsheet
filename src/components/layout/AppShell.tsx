@@ -7,6 +7,7 @@ import { cx } from "@/components/ui/cx";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserProfile, type ShellUser } from "./UserProfile";
 import { SyncStatus } from "./SyncStatus";
+import { UndoBar } from "@/components/ui/UndoBar";
 
 export const NAV_ITEMS: ReadonlyArray<{ href: string; icon: LucideIcon; label: string }> = [
     { href: "/", icon: Home, label: "หน้าแรก" },
@@ -78,6 +79,8 @@ export function AppShell({ user, children }: { user: ShellUser | null; children:
                 {children}
             </main>
 
+            <UndoBar />
+
             {/* Phone tab bar */}
             <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden">
                 <ul className="grid grid-cols-5">
@@ -93,7 +96,9 @@ export function AppShell({ user, children }: { user: ShellUser | null; children:
                                         active ? "text-accent" : "text-ink-3",
                                     )}
                                 >
-                                    <Icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden />
+                                    <span className="tab-icon -my-1 flex h-8 w-14 items-center justify-center rounded-full transition-colors">
+                                        <Icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden />
+                                    </span>
                                     <span className="whitespace-nowrap">{label}</span>
                                 </Link>
                             </li>

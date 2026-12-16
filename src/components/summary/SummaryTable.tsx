@@ -1,13 +1,13 @@
 import { useState, useRef, useMemo } from "react";
-import useCustomStore from "@/hooks/useCustomStore";
+import { useClientStore } from "@/hooks/useClientStore";
 import { useMainStore } from "@/hooks/useMainStore";
 import { toJpeg } from 'html-to-image';
 import { SummaryTableRow } from "./SummaryTableRow";
 import { BillDetailsModal } from "../payment/BillDetailsModal";
 
 export default function SummaryTable({ headers }: { headers: string[] }) {
-    const summaryOrders = useCustomStore(useMainStore, (state: any) => state.summaryOrders)
-    const orders = useCustomStore(useMainStore, (state: any) => state.orders)
+    const summaryOrders = useClientStore(useMainStore, (state: any) => state.summaryOrders)
+    const orders = useClientStore(useMainStore, (state: any) => state.orders)
     const onPaidOrder = useMainStore((state) => state.onPaidOrder)
 
     const [selectedUser, setSelectedUser] = useState<any>(null);

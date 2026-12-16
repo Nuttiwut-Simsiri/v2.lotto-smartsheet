@@ -243,6 +243,75 @@ describe("per-customer modal (แก้ไข)", () => {
   });
 });
 
+describe("editing and deleting with undo (Milestone 4)", () => {
+  const setup = () =>
+    enterViaMainModal({ name: "A", color: "cA" }, [
+      { number: "123", price: 20, setType: "บน+โต๊ด" },
+      { number: "45", price: 10, setType: "ล่าง" },
+    ]);
+
+  it("changes one order's amounts in place and recomputes totals", () => {
+    setup();
+    const id = store().orders[0].id;
+    expect(store().updateOrderAmounts(id, { top: 50, tod: 0, bot: 5 })).toBe(true);
+    expect(rows()).toEqual([
+      { name: "A", number: "123", top: 50, tod: 0, bot: 5, sum: 0 },
+      { name: "A", number: "45", top: 0, tod: 0, bot: 10, sum: 65 },
+    ]);
+    expect(store().orders[0].id).toBe(id);
+    expect(store().total).toBe(65);
+  });
+
+  it("refuses invalid amounts and leaves the order alone", () => {
+    setup();
+    const [three, two] = store().orders;
+    expect(store().updateOrderAmounts(three.id, { top: 0, tod: 0, bot: 0 })).toBe(false);
+    expect(store().updateOrderAmounts(two.id, { top: 0, tod: 5, bot: 10 })).toBe(false);
+    expect(store().updateOrderAmounts("nope", { top: 1, tod: 0, bot: 0 })).toBe(false);
+    expect(store().total).toBe(50);
+  });
+
+  it("undo of an edit puts the old amounts back even when the check would refuse them", () => {
+    setup();
+    const two = store().orders[1];
+    // an old 2-digit row with โต๊ด, saved before the rule existed
+    useMainStore.setState({ orders: store().orders.map((o) => (o.id === two.id ? { ...o, tod: 30 } : o)) });
+    expect(store().updateOrderAmounts(two.id, { top: 0, tod: 10, bot: 10 })).toBe(true);
+    expect(store().updateOrderAmounts(two.id, { top: 0, tod: 30, bot: 10 })).toBe(false);
+    expect(store().updateOrderAmounts(two.id, { top: 0, tod: 30, bot: 10 }, true)).toBe(true);
+    expect(store().orders[1]).toMatchObject({ tod: 30, bot: 10 });
+  });
+
+  it("delete then undo restores the row, its place and the totals", () => {
+    setup();
+    const before = rows();
+    const removed = store().removeOrder(store().orders[0].id)!;
+    expect(store().total).toBe(10);
+    store().restoreOrders(removed);
+    expect(rows()).toEqual(before);
+    expect(store().total).toBe(50);
+  });
+
+  it("undo brings back a paid mark that deleting the customer's last order dropped", () => {
+    enterViaMainModal({ name: "B", color: "cB" }, [{ number: "77", price: 30, setType: "บน" }]);
+    store().onPaidOrder(true, store().summaryOrders[0].id);
+    const removed = store().removeOrder(store().orders[0].id)!;
+    expect(store().paidCustomers).toEqual([]);
+    store().restoreOrders(removed);
+    expect(store().paidCustomers).toEqual(["B"]);
+    expect(store().currentAmount).toBe(30);
+  });
+
+  it("undo after the same number was entered again adds the amounts together", () => {
+    setup();
+    const removed = store().removeOrder(store().orders[1].id)!;
+    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "45", price: 5, setType: "ล่าง" }]);
+    store().restoreOrders(removed);
+    expect(store().orders.filter((o) => o.number === "45")).toHaveLength(1);
+    expect(store().total).toBe(55);
+  });
+});
+
 describe("renaming a customer", () => {
   it("renames the whole customer, keeps paid status, and follows the active filter", () => {
     enterViaMainModal({ name: "A", color: "c1" }, [{ number: "12", price: 10, setType: "บน" }]);

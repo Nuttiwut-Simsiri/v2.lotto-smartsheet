@@ -12,7 +12,7 @@ import {
     normalizeOrders,
     summarizeOrders,
 } from '@/domain/orders';
-import { validateNewOrder } from '@/domain/entry';
+import { validateAmounts, validateNewOrder, type Amounts } from '@/domain/entry';
 
 // Cloud sync lives in src/sync/cloudSync.ts: it watches this store and saves
 // changes, so actions here only change local state.
@@ -43,7 +43,16 @@ interface OrderState {
     // Actions: Order Management
     addOrder: () => void;
     addOrderForUser: () => void;
-    removeOrder: (id: string) => void;
+    /** Deletes one order; returns what restoreOrders() needs to undo it (null if not found). */
+    removeOrder: (id: string) => RemovedOrders | null;
+    /** Puts deleted orders back (undo), with the customer's paid mark if the delete dropped it. */
+    restoreOrders: (removed: RemovedOrders) => void;
+    /**
+     * Changes the amounts of one order in place. Refused (returns false) when
+     * validateAmounts() finds a problem, unless `trusted` (used by undo to put
+     * back the previous amounts).
+     */
+    updateOrderAmounts: (id: string, amounts: Amounts, trusted?: boolean) => boolean;
     editOrder: (newData: Partial<Order>, index: number) => void;
     editNewOrder: (newData: Partial<NewOrder>) => void;
 
@@ -119,8 +128,35 @@ export const useMainStore = create<OrderState>()(
             },
 
             removeOrder: (id: string) => {
+                const removed = get().orders.find(el => el.id === id);
+                if (!removed) return null;
+                const wasPaid = get().paidCustomers.includes(removed.name);
+                const at = get().orders.indexOf(removed);
                 setOrders(set, get().orders.filter(el => el.id !== id));
                 get().summarize();
+                return { orders: [removed], at, paidNames: wasPaid ? [removed.name] : [] };
+            },
+
+            restoreOrders: ({ orders: back, at, paidNames }: RemovedOrders) => {
+                if (back.length === 0) return;
+                const current = get().orders;
+                // a paid mark is dropped when a customer's last order goes; put it back
+                const dropped = paidNames.filter(name => !current.some(o => o.name === name));
+                if (dropped.length) set({ paidCustomers: [...get().paidCustomers, ...dropped] });
+                // back where it was, so rows entered together keep their order
+                const index = Math.min(Math.max(at, 0), current.length);
+                setOrders(set, [...current.slice(0, index), ...back, ...current.slice(index)]);
+                get().summarize();
+            },
+
+            updateOrderAmounts: (id: string, amounts: Amounts, trusted = false) => {
+                const order = get().orders.find(el => el.id === id);
+                if (!order) return false;
+                const next = { top: amounts.top, tod: amounts.tod, bot: amounts.bot };
+                if (!trusted && validateAmounts(order.number, next, order)) return false;
+                setOrders(set, get().orders.map(el => (el.id === id ? { ...el, ...next } : el)));
+                get().summarize();
+                return true;
             },
 
             editOrder: (newData: Partial<Order>, index: number) => {
@@ -271,6 +307,15 @@ export const useMainStore = create<OrderState>()(
 );
 
 type SetState = (partial: Partial<OrderState>) => void;
+
+/** What removeOrder() took out, for undo. */
+export interface RemovedOrders {
+    orders: Order[];
+    /** Position the orders had in the list. */
+    at: number;
+    /** Customers that were marked paid when their order was deleted. */
+    paidNames: string[];
+}
 
 /** Replaces the order list with its normalized form and refreshes the customer list. */
 function setOrders(set: SetState, orders: Order[]) {

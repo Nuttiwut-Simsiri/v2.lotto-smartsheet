@@ -25,20 +25,22 @@
    by the script in src/app/layout.tsx.
    --------------------------------------------------------------------------- */
 
+/* "Night": deep blue-tinted dark with clearly stepped layers and a soft
+   glow (owner's feedback 2026-12-17: layers blended together, felt dull) */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #0c0c0e;
-  --surface: #16161a;
-  --surface-2: #1f1f24;
-  --surface-3: #2a2a31;
-  --line: #2c2c34;
-  --line-strong: #43434d;
-  --ink: #f4f4f5;
-  --ink-2: #b9b9c2;
-  --ink-3: #9a9aa5;
-  --ink-4: #585862;
-  --accent: #6aa8ff;
+  --canvas: #090c14;
+  --surface: #131a2a;
+  --surface-2: #1c2437;
+  --surface-3: #263148;
+  --line: #27314a;
+  --line-strong: #3c4a6b;
+  --ink: #eef2fa;
+  --ink-2: #bdc6d9;
+  --ink-3: #9ba6bf;
+  --ink-4: #5c6782;
+  --accent: #7ab0ff;
   --accent-solid: #2563eb;
   --accent-solid-hover: #1d4ed8;
   --success: #3ad29f;
@@ -49,8 +51,12 @@
   --warning-solid: #b45309;
   --info: #c79bff;
   --on-solid: #ffffff;
-  --backdrop: rgb(0 0 0 / 0.7);
-  --shadow: 0 8px 30px rgb(0 0 0 / 0.35);
+  --backdrop: rgb(2 4 10 / 0.72);
+  --shadow: 0 12px 36px rgb(0 0 0 / 0.5);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -14px rgb(0 0 0 / 0.8);
+  --glow:
+    radial-gradient(56rem 28rem at 12% -6rem, rgb(59 108 255 / 0.2), transparent 70%),
+    radial-gradient(48rem 26rem at 96% -4rem, rgb(140 82 255 / 0.15), transparent 70%);
 }
 
 /* "Paper": warm, low-glare light theme (owner's choice, 2026-12-17) */
@@ -79,6 +85,8 @@
   --on-solid: #ffffff;
   --backdrop: rgb(60 48 30 / 0.45);
   --shadow: 0 8px 24px rgb(90 70 40 / 0.14);
+  --card-shadow: none;
+  --glow: none;
 }
 
 @theme inline {
@@ -126,7 +134,8 @@ html {
 }
 
 body {
-  background: var(--canvas);
+  background: var(--glow), var(--canvas);
+  background-repeat: no-repeat;
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -149,6 +158,32 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+}
+
+/* Dark-only accents (the paper theme stays as approved). These rules are
+   unlayered, so they win over the Tailwind utilities on the same element. */
+[data-theme="dark"] .icon-tile {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 6px 18px -6px rgb(76 90 255 / 0.6);
+}
+[data-theme="dark"] .btn-primary {
+  background-image: linear-gradient(135deg, #2563eb, #5b3fd9);
+  box-shadow: 0 6px 18px -8px rgb(76 90 255 / 0.7);
+}
+[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+[data-theme="dark"] .stat-hero {
+  background: linear-gradient(135deg, rgb(37 99 235 / 0.32), rgb(124 58 237 / 0.22)), var(--surface);
+}
+[data-theme="dark"] .customer-head {
+  background: color-mix(in oklab, var(--customer, var(--ink-3)) 13%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--customer, var(--ink-3));
+}
+[data-theme="dark"] [aria-current="page"] .tab-icon {
+  background: rgb(122 176 255 / 0.16);
 }
 
 /* Customer colours are bright pastels picked for a dark background. On paper

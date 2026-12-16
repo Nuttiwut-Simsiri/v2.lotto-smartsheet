@@ -1,4 +1,4 @@
-import useCustomStore from "@/hooks/useCustomStore";
+import { useClientStore } from "@/hooks/useClientStore";
 import { useMainStore } from "@/hooks/useMainStore";
 import { usePrizeTotal } from "@/hooks/usePrizeTotal";
 import { agentPaysDealer, computeSettlement } from "@/domain/settlement";
@@ -7,8 +7,8 @@ import { ArrowUpRight, ArrowDownRight, CircleDollarSign } from 'lucide-react';
 export default function SummaryTable() {
     // B6: computed from the current orders and results, not a stored value
     const allWinOrders = usePrizeTotal()
-    const total = useCustomStore(useMainStore, (state: any) => state.total)
-    const currentAmount = useCustomStore(useMainStore, (state: any) => state.currentAmount)
+    const total = useClientStore(useMainStore, (state: any) => state.total)
+    const currentAmount = useClientStore(useMainStore, (state: any) => state.currentAmount)
 
     // Settlement rules live in src/domain/settlement.ts (see docs/audit/BUSINESS_LOGIC_MAP.md §6).
     const settlement = computeSettlement(total, currentAmount, allWinOrders)

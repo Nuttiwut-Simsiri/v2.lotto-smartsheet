@@ -32,3 +32,93 @@ export function validateNewOrder(order: Pick<NewOrder, "name" | "number" | "pric
   if (!(typeof order.price === "number" && Number.isFinite(order.price) && order.price > 0)) return "price";
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// Entry form (Milestone 4). Owner's decisions, 2026-12-17: an on-screen
+// number pad, the bet type as 6 buttons plus a "ชุด (กลับเลข)" switch (the
+// same 12 types as before), and quick amounts 5 10 20 50 100.
+
+/** The 6 type buttons, in display order. */
+export const BASE_TYPES = ["บน", "โต๊ด", "ล่าง", "บน+ล่าง", "บน+โต๊ด", "บน+ล่าง+โต๊ด"] as const;
+export type BaseType = (typeof BASE_TYPES)[number];
+
+export const QUICK_AMOUNTS: readonly number[] = Object.freeze([5, 10, 20, 50, 100]);
+
+/** Longest number and price the pad accepts. */
+export const MAX_NUMBER_DIGITS = 3;
+export const MAX_PRICE_DIGITS = 6;
+
+/** The stored type string for a button and the ชุด switch, e.g. ("บน+ล่าง", true) → "ชุด (บน+ล่าง)". */
+export function composeSetType(base: BaseType, permute: boolean): string {
+  return permute ? `ชุด (${base})` : base;
+}
+
+/**
+ * The button and switch for a stored type string. An empty or unknown type
+ * is entered as "บน" (calculatePreviewOrders treats it so).
+ */
+export function splitSetType(setType: string | undefined): { base: BaseType; permute: boolean } {
+  const raw = setType ?? "";
+  const match = /^ชุด \((.+)\)$/.exec(raw);
+  const inner = match ? match[1] : raw;
+  const base = (BASE_TYPES as readonly string[]).includes(inner) ? (inner as BaseType) : "บน";
+  return { base, permute: !!match };
+}
+
+export type PadKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "back" | "clear";
+
+/** The number field after a key press: digits only, at most 3, leading zeros kept. */
+export function pressNumberKey(value: string, key: PadKey): string {
+  if (key === "clear") return "";
+  if (key === "back") return value.slice(0, -1);
+  return value.length >= MAX_NUMBER_DIGITS ? value : value + key;
+}
+
+/** The price after a key press: a whole number of baht, at most 6 digits; 0 means empty. */
+export function pressPriceKey(price: number, key: PadKey): number {
+  const digits = price > 0 ? String(Math.trunc(price)) : "";
+  if (key === "clear") return 0;
+  if (key === "back") return Number(digits.slice(0, -1)) || 0;
+  if (digits.length >= MAX_PRICE_DIGITS) return price;
+  return Number(digits + key) || 0;
+}
+
+/** Text typed or pasted into the number field, cleaned the way the pad would. */
+export function cleanNumberInput(text: string): string {
+  return text.replace(/\D/g, "").slice(0, MAX_NUMBER_DIGITS);
+}
+
+/** Text typed or pasted into the price field, cleaned the way the pad would. */
+export function cleanPriceInput(text: string): number {
+  return Number(text.replace(/\D/g, "").slice(0, MAX_PRICE_DIGITS)) || 0;
+}
+
+// ---------------------------------------------------------------------------
+// Editing the amounts of an existing order (Milestone 4)
+
+export interface Amounts {
+  top: number;
+  tod: number;
+  bot: number;
+}
+
+export type AmountsError = "amount" | "empty" | "tod2digit";
+
+export const AMOUNTS_ERROR_TEXT: Readonly<Record<AmountsError, string>> = Object.freeze({
+  amount: "จำนวนเงินต้องเป็นจำนวนเต็มบาท ไม่ติดลบ",
+  empty: "ต้องมีอย่างน้อยหนึ่งช่องที่มากกว่า 0 (ถ้าจะลบ ใช้ปุ่มลบ)",
+  tod2digit: "เลข 2 ตัวไม่มีโต๊ด",
+});
+
+/**
+ * The first problem with new amounts for an order, or null.
+ * A 2-digit number may keep a โต๊ด amount it already had (saved before the
+ * rule existed) but cannot be given a new or larger one.
+ */
+export function validateAmounts(number: string, next: Amounts, current: Amounts): AmountsError | null {
+  const values = [next.top, next.tod, next.bot];
+  if (!values.every((v) => Number.isInteger(v) && v >= 0)) return "amount";
+  if (values.every((v) => v === 0)) return "empty";
+  if (number.length === 2 && next.tod > Math.max(0, current.tod)) return "tod2digit";
+  return null;
+}

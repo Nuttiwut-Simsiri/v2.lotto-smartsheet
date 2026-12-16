@@ -14,6 +14,8 @@ interface SheetProps {
     footer?: ReactNode;
     /** Max width on tablet/desktop. */
     size?: "sm" | "md" | "lg" | "xl";
+    /** Full screen on phones (for long forms such as order entry). */
+    tall?: boolean;
     onClose?: () => void;
     children: ReactNode;
     className?: string;
@@ -26,7 +28,7 @@ const WIDTH = { sm: "sm:max-w-md", md: "sm:max-w-xl", lg: "sm:max-w-3xl", xl: "s
  * from the `sm` breakpoint a centred panel. Escape and a tap outside the panel
  * close it; the browser keeps focus inside while it is open.
  */
-export function Sheet({ ref, title, header, footer, size = "md", onClose, children, className }: SheetProps) {
+export function Sheet({ ref, title, header, footer, size = "md", tall = false, onClose, children, className }: SheetProps) {
     const close = (dialog: HTMLDialogElement | null) => dialog?.close();
 
     return (
@@ -49,7 +51,9 @@ export function Sheet({ ref, title, header, footer, size = "md", onClose, childr
                 <div
                     className={cx(
                         "sheet-panel flex w-full flex-col overflow-hidden bg-surface text-ink shadow-raised",
-                        "max-h-[92dvh] rounded-t-3xl border-t border-line pb-[env(safe-area-inset-bottom)]",
+                        tall
+                            ? "h-dvh max-h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:h-auto sm:pt-0"
+                            : "max-h-[92dvh] rounded-t-3xl border-t border-line pb-[env(safe-area-inset-bottom)]",
                         "sm:max-h-[88dvh] sm:rounded-3xl sm:border sm:pb-0",
                         WIDTH[size],
                         className,

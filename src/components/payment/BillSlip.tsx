@@ -1,7 +1,7 @@
 import { Printer, Calendar, User, ShoppingBag, CheckCircle, Wallet } from 'lucide-react';
 import { generate } from 'promptparse';
 import { QRCodeSVG } from 'qrcode.react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 interface BillSlipProps {
     shareRef: React.RefObject<HTMLDivElement | null>;
@@ -11,18 +11,21 @@ interface BillSlipProps {
 }
 
 export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode }: BillSlipProps) => {
-    const today = new Date();
-
-    const formattedDate = useMemo(() => today.toLocaleDateString('th-TH', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    }), []);
-
-    const formattedTime = useMemo(() => today.toLocaleTimeString('th-TH', {
-        hour: '2-digit',
-        minute: '2-digit'
-    }), []);
+    // Date and time are captured once, when the slip first mounts (same as before).
+    const [{ formattedDate, formattedTime }] = useState(() => {
+        const today = new Date();
+        return {
+            formattedDate: today.toLocaleDateString('th-TH', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            }),
+            formattedTime: today.toLocaleTimeString('th-TH', {
+                hour: '2-digit',
+                minute: '2-digit'
+            }),
+        };
+    });
 
     const qrValue = useMemo(() => {
         if (!selectedUser?.sum || !showQRCode) return "";

@@ -1,0 +1,114 @@
+# Feature Inventory
+
+Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
+
+"Must stay" means the behavior must be preserved through the redesign. The look may change; the outcome may not.
+
+## Routes
+
+| Route | Nav label | Purpose | Rendering |
+|---|---|---|---|
+| `/` | หน้าแรก | Order list, customers, add/delete orders | Server page (reads session) + client components |
+| `/summary` | สรุปยอด | Per-customer totals, paid status, bills, settlement | Client page |
+| `/rewards` | รางวัล | Payout rates and half-pay (เลขอั้น) lists | Server page + client components |
+| `/payment` | จ่ายเงิน | Enter draw results, compute winners and prizes, congratulation slips | Client page |
+| `/auth/signin` | (none) | Google sign-in | Client page |
+| `/api/auth/[...nextauth]` | (none) | NextAuth handlers | Route handler |
+
+---
+
+## F1. Authentication and access control
+* **Behavior:** Google OAuth via NextAuth v5 beta. Only e-mails in a hard-coded whitelist in [src/auth.ts](../../src/auth.ts) may sign in. [src/proxy.ts](../../src/proxy.ts) redirects signed-out users to `/auth/signin` and signed-in users away from `/auth/*`. Sign-out button in the profile chip.
+* **Dependencies:** `next-auth`, env `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET`.
+* **Known problems:** a denied login is redirected to `/auth/error`, which does not exist (404). Whitelist changes need a code deploy. The sign-in page shows decorative security claims ("AES-256-GCM", "Encrypted Node") that do not describe what the app does.
+* **Risk:** Medium (lock-out if broken). **Must stay:** yes.
+
+## F2. Cloud sync (multi-device)
+* **Behavior:** orders load from Upstash Redis when `/` opens; every change saves the full list after 2 s; a save is attempted on tab close. Sync icon in the profile chip (spinning / cloud / cloud-off).
+* **Dependencies:** `@upstash/redis`, env `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; server actions in `kvActions.ts`.
+* **Known problems:** see [DATA_MODEL_MAP.md](DATA_MODEL_MAP.md) D1–D7 (last write wins, possible overwrite, device-only settings).
+* **Risk:** **High**: this is where data can be lost. **Must stay:** yes; reliability should improve.
+
+## F3. Add orders: main entry modal ("เพิ่ม")
+* **Behavior:** customer name with colour dot and "สลับสี" (new colour); number (2–3 digits); price; 12 type buttons; live preview of the rows that will be created; "เพิ่มลงรายการชุดนี้" / Enter stages them and refocuses the number field; staged list with per-row remove; "ล้างรายการชั่วคราว" clears staging; "ยืนยันและบันทึกข้อมูลทั้งหมด (n)" commits.
+* **Dependencies:** `useMainStore` (`editNewOrder`, `stageCurrentOrder`, `commitStagedOrders`…), `calculatePreviewOrders`, `consolidateOrders`.
+* **Known problems:** no number validation (B3); empty name allowed (B4); new colour per open creates a separate customer for an existing name (§3 of the logic map); large modal on phones with the preview list below the form; price `step=5` arrows are not useful on touch.
+* **Risk:** **High** (core workflow, calculation entry point). **Must stay:** yes, including staging, rapid entry, and the 12 types.
+
+## F4. Customer list and filter (home sidebar)
+* **Behavior:** dropdown "กรองตามรายชื่อ" (all / one name); list of customer cards (colour dot, name). Tapping a name filters the table. Pencil icon renames inline (Enter saves, Escape cancels). "แก้ไข" opens the per-customer modal (F5).
+* **Dependencies:** `uniqOrder`, `filterKeyword`, `updateCustomerName`.
+* **Known problems:** the filter uses name only (B5); duplicate names produce duplicate React keys in the dropdown; no search box; no customer totals on the card.
+* **Risk:** Medium. **Must stay:** yes.
+
+## F5. Per-customer order management ("แก้ไข" modal)
+* **Behavior:** add orders for this customer directly (same 12 types), live preview, list of this customer's existing orders with per-row delete, "ยืนยันการแก้ไขข้อมูล" closes and recomputes totals.
+* **Dependencies:** `addOrderForUser`, `removeOrder`, `makePreviewOrderForUser`.
+* **Known problems:** cleared price stores `NaN` (B1); empty number can be added (B2); delete has no confirmation or undo; existing rows cannot be edited.
+* **Risk:** **High**. **Must stay:** yes.
+
+## F6. Order table (home)
+* **Behavior:** columns ชื่อ, หมายเลข, บน, โต๊ด, ล่าง, รวม; customer colour on name; รวม shows the customer subtotal on the customer's last row; count of all orders in the heading; empty state.
+* **Known problems:** fixed `min-width: 600px` forces horizontal scrolling on phones; heading count ignores the active filter; no virtualization (fine at current sizes).
+* **Risk:** Low. **Must stay:** yes (layout may change on mobile).
+
+## F7. Delete all ("ลบทั้งหมด")
+* **Behavior:** confirmation dialog, then clears all orders locally **and in the cloud**. This is how a new round starts.
+* **Known problems:** irreversible; no export/backup first.
+* **Risk:** **High** (data loss). **Must stay:** yes; a safety net is recommended.
+
+## F8. Summary table (`/summary`)
+* **Behavior:** per customer: name, bill button, บน, โต๊ด, ล่าง, รวม, paid checkbox. The paid checkbox updates "ยอดรับปัจจุบัน" and "ค้างชำระ".
+* **Known problems:** `min-width: 780px` table on phones; paid status is local-only (B8); the "อัปเดตล่าสุด" badge shows page render time, not the sync time.
+* **Risk:** Medium. **Must stay:** yes.
+
+## F9. Bill slip and sharing
+* **Behavior:** bill modal with a 720 px white slip: date/time, customer, item count, rows, บน/โต๊ด/ล่าง breakdown, grand total, optional PromptPay QR (toggle), thank-you footer. "แชร์สลิป" renders a JPEG and opens the native share sheet or downloads it.
+* **Dependencies:** `html-to-image`, `qrcode.react`, `promptparse`, env `NEXT_PUBLIC_PROMPTPAY_ID`.
+* **Known problems:** rows filtered by name only (B5); a "print" handler exists but no button uses it. Recent commits show rendering on iPad has been fragile, so slip markup should change only with device testing.
+* **Risk:** Medium-high (customer-facing, money). **Must stay:** yes, and the slip's visual design should be treated as frozen unless asked.
+
+## F10. Settlement panel (สรุปการเงิน)
+* **Behavior:** total, 20 % commission, amount to pay to / receive from the dealer, received, outstanding, prize total.
+* **Known problems:** prize total is stale until `/payment` is visited (B6); 20 % is hard-coded.
+* **Risk:** **High** (financial). **Must stay:** yes, same formulas.
+
+## F11. Payout rates (`/rewards`, left)
+* **Behavior:** four editable rates (3 บน, 3 โต๊ด, 3 ล่าง, 2 บน/ล่าง), saved on each keystroke.
+* **Known problems:** free text (non-numeric breaks prize maths); device-only.
+* **Risk:** Medium. **Must stay:** yes.
+
+## F12. Half-pay numbers (`/rewards`, right)
+* **Behavior:** two textareas (3-digit, 2-digit), numbers separated by spaces or newlines; all permutations become half-pay (see logic map §5.1). Shows today's date.
+* **Known problems:** device-only; the permutation expansion is not explained in the UI.
+* **Risk:** Medium. **Must stay:** yes, same expansion rule.
+
+## F13. Draw results and winners (`/payment`)
+* **Behavior:** enter 2 บน, 2 ล่าง, 3 บน, 3 ล่าง ×2; winners recomputed live; table of winners grouped by name with numbers and prize; total prize badge.
+* **Known problems:** inputs are `type="text"` without `inputMode="numeric"` (no number pad on phones); results are device-only; `min-width: 600px` table.
+* **Risk:** **High** (financial). **Must stay:** yes, same rules.
+
+## F14. Congratulation slip and sharing
+* **Behavior:** red/gold 760 px slip per winner with each winning number, bet label and prize, total; shared as JPEG.
+* **Risk:** Medium. **Must stay:** yes; treat design as frozen unless asked.
+
+## F15. Bottom navigation
+* **Behavior:** floating pill with 4 destinations; hidden on `/auth/*`.
+* **Known problems:** uses `router.replace` on buttons (the browser back button does not return to the previous tab; no link semantics); active dot is positioned against the wrong ancestor.
+* **Risk:** Low. **Must stay:** all 4 destinations.
+
+---
+
+## Dead or unused code (candidates for removal, with approval)
+
+| Item | Location |
+|---|---|
+| `HomeClient` (an older copy of the home page) | [src/components/layout/HomeClient.tsx](../../src/components/layout/HomeClient.tsx) |
+| `addOrder`, `editOrder`, `changeColor`, `setSummaryOrders` store actions | [src/hooks/useMainStore.tsx](../../src/hooks/useMainStore.tsx) |
+| `deleteOrdersFromCloud` | [src/actions/kvActions.ts](../../src/actions/kvActions.ts#L57) |
+| `groupBy` | [src/utils/lotteryUtils.ts](../../src/utils/lotteryUtils.ts#L7) |
+| `useDebounce` | [src/hooks/useDebounce.tsx](../../src/hooks/useDebounce.tsx) |
+| Duplicate `nPermute` | [src/app/payment/page.tsx](../../src/app/payment/page.tsx#L58) |
+| `handlePrint` (no button) | [BillDetailsModal.tsx](../../src/components/payment/BillDetailsModal.tsx#L28) |
+| `tailwind.config.ts` (v3 format, ignored by Tailwind v4) | repo root |
+| `src/app/public/*.svg`, `public/*.svg` (template assets) | |

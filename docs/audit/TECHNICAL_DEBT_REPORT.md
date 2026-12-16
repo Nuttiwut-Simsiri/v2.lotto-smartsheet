@@ -1,0 +1,98 @@
+# Technical Debt Report
+
+Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
+
+Severity: **Critical** = can lose or miscount money/data · **High** = blocks a stated goal · **Medium** = maintainability or UX cost · **Low** = cleanup.
+
+## 1. Data integrity
+
+| Sev | Item | Evidence | Suggested direction |
+|---|---|---|---|
+| Critical | Whole-list overwrite sync, last write wins across devices | `saveOrdersToCloud` does `SET key = JSON(all orders)` | Add a revision counter (compare-and-set via a small Lua script or `WATCH`), reject stale writes, re-fetch and merge by order `id` |
+| Critical | Hydration replaces local orders without comparing | `hydrateCloud` | Compare revision/`lastSynced`; ask the user when both sides changed |
+| Critical | Delete-all has no backup | `removeAllOrder` → sync `[]` | Before clearing, save a snapshot (e.g. `user_orders_backup:<email>:<ts>`) and offer an "export JSON" button |
+| High | Paid status, rates, half-pay lists, results are device-only | `persist` only | Sync them under separate Redis keys (additive, backward-compatible) |
+| High | No server-side validation of saved orders | `saveOrdersToCloud(orders: Order[])` trusts the client | Validate shape, number format, non-negative finite amounts, size limit |
+| High | Input bugs B1–B4 (NaN price, empty number, unvalidated number, empty name) | see BUSINESS_LOGIC_MAP §8 | Validate at entry; needs owner approval because it changes what can be saved |
+| Medium | `persist` has no `version`/`migrate`; stores transient flags | both stores | Add `version: 1`, `partialize`, and a no-op migrate before any shape change |
+
+## 2. Architecture
+
+| Sev | Item | Evidence |
+|---|---|---|
+| ~~High~~ | ~~Financial logic lives in components~~ **Prize and settlement moved to `src/domain/` in Milestone 1**; totals still live in the store | Prize maths in `payment/page.tsx` body; settlement in `AdminSummaryTable.tsx` |
+| High | Duplicated logic | `nPermute` ×2; "merge + sort + derive customers" block ×4 in the store; filter + table ×2 (`HomeClient` vs `OrderTable`); delete modal ×2; type list ×2 |
+| Medium | One 450-line store mixes domain logic, UI state (modals' form, preview, filter), and network sync | `useMainStore.tsx` |
+| Medium | Derived state is stored and kept in sync by hand | `uniqOrder`, `summaryOrders`, `total`, `currentAmount`, `order.sum` |
+| Medium | `useCustomStore` hydration workaround causes a double render and `undefined` on first render for every subscriber | `useCustomStore.tsx`; Zustand's `persist.onFinishHydration`/`hasHydrated` covers this |
+| Medium | Prize total is pushed into a store from a page effect instead of being derived | `setAllWinOrders` in `/payment` |
+| Low | Customer identity (`name`+`color`) is implicit and used inconsistently | see BUSINESS_LOGIC_MAP §3 |
+
+## 3. Type safety
+
+TypeScript `strict` is on and `tsc --noEmit` passes, but it is mostly bypassed:
+
+* 84 uses of `any` (`(state: any) =>` selectors on almost every component, `el: any` rows, `session: any`, modal props typed `any`).
+* `SummaryOrder` lacks `color`, so it is accessed via `(s as any).color`.
+* Rates are strings parsed at use time; results are strings.
+* Winner rows are untyped objects built by spreading.
+
+## 4. Tooling and testing
+
+| Sev | Item | Evidence |
+|---|---|---|
+| ~~High~~ | ~~No tests of any kind~~ **Resolved in Milestone 1** (Vitest, 86 tests) | |
+| ~~High~~ | ~~Lint is broken~~ **Resolved in Milestone 1** (`eslint.config.mjs`, `npm run lint`) | `npm run lint` → `next lint` was removed in Next 16 ("Invalid project directory … \lint"); ESLint 9 cannot read `.eslintrc.json` (needs `eslint.config.mjs`) |
+| Medium | README is the create-next-app template | no setup, env vars, or deployment notes |
+| Low | `allowJs: true` with no JS sources | `tsconfig.json` |
+
+## 5. Dependencies
+
+| Package | Version | Status | Recommendation |
+|---|---|---|---|
+| `@vercel/kv` | 3.0.0 | **unused**, deprecated (npm warns) | **Removed in Milestone 1** |
+| `autoprefixer` | 10.4 | unused with Tailwind v4 (`@tailwindcss/postcss` handles prefixes) | **Removed in Milestone 1** |
+| `daisyui` | **5.0.0-beta.7** | pre-release; only the `modal*` classes are used | Either pin to a stable 5.x after a visual check, or replace the 6 modals with a small native `<dialog>` component and drop it |
+| `next-auth` | 5.0.0-beta.30 | beta, but v5 has no stable release; widely used | Keep, pin exact version |
+| `next` 16.1.6 / `react` 19.0.0 | current major | supported combination | Keep; no blind upgrades |
+| `tailwindcss` 4.0.5 | | `tailwind.config.ts` is v3 syntax and ignored | Delete the config file; tokens already live in `@theme` |
+| `html-to-image`, `qrcode.react`, `promptparse`, `nanoid`, `lucide-react`, `zustand`, `@upstash/redis` | | in use | Keep |
+
+## 6. Performance (measured baseline, see PROJECT_AUDIT §4)
+
+| Sev | Item | Why it matters |
+|---|---|---|
+| Medium | Every keystroke in an entry field: recompute two previews, `set()` → `persist` serializes the **whole store** (including all orders) to `localStorage` | Input lag on low-end phones once the list grows |
+| Medium | Prize computation re-runs on every render and expands all half-pay permutations once **per order** | O(orders × half-pay numbers); cheap now, avoidable |
+| Low | Sort comparator calls `findIndex` per comparison; `summarize` uses `find` inside loops | O(n² ) at worst; only matters for very large lists |
+| Low | Glass effect (`backdrop-filter: blur`) on many cards + fixed radial gradient | GPU cost on older phones while scrolling |
+| Low | 7 font weights loaded (Mali ×6, Itim) with Thai subsets | First-load bytes |
+
+No measurement shows a real performance problem today; these are noted so later work does not make them worse. Optimization should be driven by measurements on a phone with a realistic order count.
+
+## 7. UX / accessibility
+
+| Sev | Item |
+|---|---|
+| High | Tables have fixed min-widths (600–780 px) → horizontal scrolling on every phone |
+| High | Draw-result inputs lack `inputMode="numeric"` |
+| High | Pinch-zoom disabled (`maximum-scale=1, user-scalable=0`) |
+| Medium | `<html lang="en">` for Thai content (screen readers, hyphenation, font fallback) |
+| Medium | Bottom nav uses `router.replace` on `<button>`s (no back navigation, no link semantics) |
+| Medium | Single-order delete has no confirmation or undo |
+| Medium | Existing orders cannot be edited, only deleted and re-entered |
+| Medium | Icon-only buttons lack accessible labels (`aria-label`) |
+| Low | Nav labels are ambiguous: "รางวัล" opens rates settings, "จ่ายเงิน" opens results/winners |
+| Low | Visual styles repeated inline (≈ 40 near-identical class strings for cards, inputs, buttons) instead of components |
+
+## 8. Security
+
+| Sev | Item | Note |
+|---|---|---|
+| Medium | Whitelist hard-coded in source | Move to an env var (`ALLOWED_EMAILS`) so access changes don't need a code change |
+| Medium | No validation or size limit on data written to Redis | A malformed client could store garbage that breaks every device on next load |
+| Low | Missing `/auth/error` page | Denied users see a 404 |
+| Low | Server errors are logged with `console.error` and a generic message is returned | Already safe; keep this pattern |
+| Info | Server actions derive the Redis key from the session | Correct: no cross-user access |
+| Info | `NEXT_PUBLIC_PROMPTPAY_ID` is in the client bundle | Intended: it is printed in the QR anyway |
+| Info | No secrets are committed (`.env*` is ignored) | Verified |

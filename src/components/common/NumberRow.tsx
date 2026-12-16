@@ -46,6 +46,7 @@ const NRow = React.memo(({ rowData }: any) => {
         </div>
     );
 });
+NRow.displayName = "NumberRow";
 
 export default NRow;
 

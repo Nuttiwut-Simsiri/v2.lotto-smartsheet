@@ -1,4 +1,9 @@
-@import "tailwindcss";
+/* Scan only the folders that contain markup for class names. Docs, tests and
+   plain TypeScript must not add CSS: ordinary words in them can match
+   DaisyUI class names and pull unused rules into the stylesheet. */
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
 
 @theme {
   --font-playful: var(--font-playful), "Itim", cursive;

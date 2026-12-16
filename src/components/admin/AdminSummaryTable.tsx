@@ -1,6 +1,7 @@
 import useCustomStore from "@/hooks/useCustomStore";
 import { useMainStore } from "@/hooks/useMainStore";
 import { useRewardnHPStore } from "@/hooks/useRewardStore";
+import { agentPaysDealer, computeSettlement } from "@/domain/settlement";
 import { ArrowUpRight, ArrowDownRight, CircleDollarSign } from 'lucide-react';
 
 export default function SummaryTable() {
@@ -8,25 +9,23 @@ export default function SummaryTable() {
     const total = useCustomStore(useMainStore, (state: any) => state.total)
     const currentAmount = useCustomStore(useMainStore, (state: any) => state.currentAmount)
 
-    const nidProfitPercent = 0.20
-    const paiProfitPercent = 1 - 0.20
-    const nidProfit = total * nidProfitPercent
-    const paiProfit = (allWinOrders || 0) - (total * paiProfitPercent)
-    const remainAmount = total - currentAmount
+    // Settlement rules live in src/domain/settlement.ts (see docs/audit/BUSINESS_LOGIC_MAP.md §6).
+    const settlement = computeSettlement(total, currentAmount, allWinOrders)
+    const paysDealer = agentPaysDealer(settlement)
 
     const metrics = [
         { label: "ยอดรวมทั้งหมด", value: total, color: "text-white", icon: CircleDollarSign },
-        { label: "รายได้ (20%)", value: nidProfit, color: "text-emerald-400", icon: ArrowUpRight },
+        { label: "รายได้ (20%)", value: settlement.commission, color: "text-emerald-400", icon: ArrowUpRight },
         {
-            label: paiProfit < 0 ? "จ่ายให้เจ้าเพิ่ม" : "เจ้าโอนให้เพิ่ม",
-            value: Math.abs(paiProfit),
-            color: paiProfit < 0 ? "text-purple-400" : "text-blue-400",
-            icon: paiProfit < 0 ? ArrowDownRight : ArrowUpRight,
+            label: paysDealer ? "จ่ายให้เจ้าเพิ่ม" : "เจ้าโอนให้เพิ่ม",
+            value: Math.abs(settlement.dealerBalance),
+            color: paysDealer ? "text-purple-400" : "text-blue-400",
+            icon: paysDealer ? ArrowDownRight : ArrowUpRight,
             bg: "bg-purple-500/5"
         },
         { label: "ยอดรับปัจจุบัน", value: currentAmount, color: "text-blue-400", icon: CircleDollarSign, bg: "bg-blue-500/10" },
-        { label: "ค้างชำระ", value: remainAmount, color: "text-red-400", icon: ArrowDownRight },
-        { label: "ยอดถูกหวย", value: allWinOrders || 0, color: "text-yellow-400", icon: CircleDollarSign },
+        { label: "ค้างชำระ", value: settlement.outstanding, color: "text-red-400", icon: ArrowDownRight },
+        { label: "ยอดถูกหวย", value: settlement.prizes, color: "text-yellow-400", icon: CircleDollarSign },
     ]
 
     return (

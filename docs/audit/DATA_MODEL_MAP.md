@@ -106,7 +106,7 @@ Status of the baseline risks:
 | D6 | Paid marks, results and half-pay were device-only | **Fixed**: part of the round. (Payout rates are constants.) |
 | D7 | Hydration ran only on `/` | **Fixed**: sync runs on every page |
 
-Not verified yet: the Redis script has only been exercised against an in-memory stand-in in the tests, not against Upstash itself.
+Verified against Upstash on 2026-12-17 with `npm run test:upstash` (test keys only, deleted afterwards): legacy read, one-time backup, compare-and-set, revision count, rollback copy. 6/6 passed.
 
 ## 7. Data that does not exist
 

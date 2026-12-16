@@ -15,18 +15,19 @@ export default function SummaryTable() {
     const paysDealer = agentPaysDealer(settlement)
 
     const metrics = [
-        { label: "ยอดรวมทั้งหมด", value: total, color: "text-white", icon: CircleDollarSign },
-        { label: "รายได้ (20%)", value: settlement.commission, color: "text-emerald-400", icon: ArrowUpRight },
+        { label: "ยอดรวมทั้งหมด", value: total, color: "text-ink", tint: "bg-ink/10", icon: CircleDollarSign },
+        { label: "รายได้ (20%)", value: settlement.commission, color: "text-success", tint: "bg-success/10", icon: ArrowUpRight },
         {
             label: paysDealer ? "จ่ายให้เจ้าเพิ่ม" : "เจ้าโอนให้เพิ่ม",
             value: Math.abs(settlement.dealerBalance),
-            color: paysDealer ? "text-purple-400" : "text-blue-400",
+            color: paysDealer ? "text-info" : "text-accent",
+            tint: paysDealer ? "bg-info/10" : "bg-accent/10",
             icon: paysDealer ? ArrowDownRight : ArrowUpRight,
-            bg: "bg-purple-500/5"
+            bg: "bg-info/5"
         },
-        { label: "ยอดรับปัจจุบัน", value: currentAmount, color: "text-blue-400", icon: CircleDollarSign, bg: "bg-blue-500/10" },
-        { label: "ค้างชำระ", value: settlement.outstanding, color: "text-red-400", icon: ArrowDownRight },
-        { label: "ยอดถูกหวย", value: settlement.prizes, color: "text-yellow-400", icon: CircleDollarSign },
+        { label: "ยอดรับปัจจุบัน", value: currentAmount, color: "text-accent", tint: "bg-accent/10", icon: CircleDollarSign, bg: "bg-accent/10" },
+        { label: "ค้างชำระ", value: settlement.outstanding, color: "text-danger", tint: "bg-danger/10", icon: ArrowDownRight },
+        { label: "ยอดถูกหวย", value: settlement.prizes, color: "text-warning", tint: "bg-warning/10", icon: CircleDollarSign },
     ]
 
     return (
@@ -34,13 +35,13 @@ export default function SummaryTable() {
             {metrics.map((item, idx) => (
                 <div
                     key={idx}
-                    className={`flex items-center justify-between p-3 rounded-xl transition-colors ${item.bg || "hover:bg-zinc-800/30"}`}
+                    className={`flex items-center justify-between p-3 rounded-xl transition-colors ${item.bg || "hover:bg-surface-2/30"}`}
                 >
                     <div className="flex items-center gap-3">
-                        <div className={`p-1.5 rounded-lg ${item.color.replace('text', 'bg')}/10 ${item.color}`}>
-                            <item.icon size={16} />
+                        <div className={`p-1.5 rounded-lg ${item.tint} ${item.color}`}>
+                            <item.icon size={16} aria-hidden />
                         </div>
-                        <span className="text-sm font-medium text-zinc-400">{item.label}</span>
+                        <span className="text-sm font-medium text-ink-2">{item.label}</span>
                     </div>
                     <span className={`text-base font-bold font-mono ${item.color}`}>
                         {item.value?.toLocaleString('th-TH')}

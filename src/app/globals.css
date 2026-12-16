@@ -1,97 +1,209 @@
 /* Scan only the folders that contain markup for class names. Docs, tests and
-   plain TypeScript must not add CSS: ordinary words in them can match
-   DaisyUI class names and pull unused rules into the stylesheet. */
+   plain TypeScript must not add CSS. */
 @import "tailwindcss" source(none);
 @source "../app";
 @source "../components";
 
+/* ---------------------------------------------------------------------------
+   Design tokens (Milestone 3)
+
+   Components use these semantic names, never raw palette colours, so both
+   themes work everywhere:
+     canvas            page background
+     surface           cards, sheets
+     surface-2         inputs, raised rows, chips
+     surface-3         hover / pressed
+     line, line-strong borders
+     ink               main text      ink-2 secondary   ink-3 muted
+     ink-4             decorative only (placeholders, faint icons): not for
+                       text that must be read
+     accent | success | danger | warning | info
+                       readable text/icon colour of each tone; `bg-x/10` gives
+                       a tinted background in both themes
+     *-solid           filled buttons and badges, with white text (on-solid)
+   Theme is chosen by <html data-theme="dark|light">, set before first paint
+   by the script in src/app/layout.tsx.
+   --------------------------------------------------------------------------- */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0c0c0e;
+  --surface: #16161a;
+  --surface-2: #1f1f24;
+  --surface-3: #2a2a31;
+  --line: #2c2c34;
+  --line-strong: #43434d;
+  --ink: #f4f4f5;
+  --ink-2: #b9b9c2;
+  --ink-3: #9a9aa5;
+  --ink-4: #585862;
+  --accent: #6aa8ff;
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #1d4ed8;
+  --success: #3ad29f;
+  --success-solid: #047857;
+  --danger: #ff7a7a;
+  --danger-solid: #c62828;
+  --warning: #fbbf24;
+  --warning-solid: #b45309;
+  --info: #c79bff;
+  --on-solid: #ffffff;
+  --backdrop: rgb(0 0 0 / 0.7);
+  --shadow: 0 8px 30px rgb(0 0 0 / 0.35);
+}
+
+/* "Paper": warm, low-glare light theme (owner's choice, 2026-12-17) */
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f2ead8;
+  --surface: #fbf7ee;
+  --surface-2: #f1e9d7;
+  --surface-3: #e7dcc5;
+  --line: #ddd0b5;
+  --line-strong: #c4b48f;
+  --ink: #2a251e;
+  --ink-2: #4f463a;
+  --ink-3: #685d4c;
+  --ink-4: #a5977c;
+  --accent: #1f4fb0;
+  --accent-solid: #2456c4;
+  --accent-solid-hover: #1d47a6;
+  --success: #0b6849;
+  --success-solid: #0d7350;
+  --danger: #ab2a1f;
+  --danger-solid: #b02a1e;
+  --warning: #7f4f00;
+  --warning-solid: #9a5a00;
+  --info: #66399b;
+  --on-solid: #ffffff;
+  --backdrop: rgb(60 48 30 / 0.45);
+  --shadow: 0 8px 24px rgb(90 70 40 / 0.14);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-warning: var(--warning);
+  --color-warning-solid: var(--warning-solid);
+  --color-info: var(--info);
+  --color-on-solid: var(--on-solid);
+}
+
 @theme {
   --font-playful: var(--font-playful), "Itim", cursive;
   --font-friendly: var(--font-friendly), "Mali", "Prompt", sans-serif;
-
   --font-sans: var(--font-friendly);
   --font-display: var(--font-playful);
-
-  --color-background: #0a0a0b;
-  --color-foreground: #ffffff;
-  --color-card: #161618;
-  --color-card-border: #27272a;
-  --color-accent: #3b82f6;
-  --color-accent-hover: #2563eb;
 
   --breakpoint-xs: 20rem;
   --breakpoint-2xl: 100rem;
   --breakpoint-3xl: 120rem;
+
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --shadow-raised: var(--shadow);
 }
 
-@plugin "daisyui" {
-  themes: dark;
-}
-
-:root {
-  --background: #0a0a0b;
-  --foreground: #ededed;
+html {
+  background: var(--canvas);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: radial-gradient(circle at 50% 0%, #1a1a1c 0%, #0a0a0b 100%);
-  background-attachment: fixed;
-  color: var(--foreground);
+  background: var(--canvas);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
 }
 
+/* Keyboard focus is always visible */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
-/* Glassmorphism utility */
+/* Cards. Kept under its old name so existing markup keeps working;
+   no blur (it was costly on phones and lowered contrast). */
 .glass-card {
-  background: rgba(22, 22, 24, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Customer colours are bright pastels picked for a dark background. On paper
+   they are darkened so names stay readable. Use with style={{"--customer": c}}. */
+.text-customer {
+  color: var(--customer, var(--ink));
+}
+[data-theme="light"] .text-customer {
+  color: color-mix(in oklab, var(--customer, var(--ink)) 55%, #2a251e);
+}
+.bg-customer {
+  background: var(--customer, var(--ink-3));
 }
 
-::-webkit-scrollbar-track {
+/* Native <dialog> sheets (src/components/ui/Sheet.tsx) */
+dialog.sheet {
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
+  color: var(--ink);
+  max-width: 100vw;
+  max-height: 100dvh;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+dialog.sheet::backdrop {
+  background: var(--backdrop);
+}
+dialog.sheet[open] .sheet-panel {
+  animation: sheet-in 0.2s ease-out;
+}
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet[open] .sheet-panel,
+  .animate-fade-in { animation: none; }
+}
+/* Keep the page behind an open sheet from scrolling */
+html:has(dialog.sheet[open]) {
+  overflow: hidden;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #3f3f46;
-  border-radius: 10px;
-}
+/* Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
-}
-
-/* Animations */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
 .animate-fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+  animation: fadeIn 0.25s ease-out both;
 }

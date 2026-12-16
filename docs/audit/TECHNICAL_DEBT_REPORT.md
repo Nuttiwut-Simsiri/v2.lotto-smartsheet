@@ -24,7 +24,7 @@ Severity: **Critical** = can lose or miscount money/data · **High** = blocks a 
 | High | Duplicated logic | `nPermute` ×2; "merge + sort + derive customers" block ×4 in the store; filter + table ×2 (`HomeClient` vs `OrderTable`); delete modal ×2; type list ×2 |
 | Medium | One 450-line store mixes domain logic, UI state (modals' form, preview, filter), and network sync | `useMainStore.tsx` |
 | Medium | Derived state is stored and kept in sync by hand | `uniqOrder`, `summaryOrders`, `total`, `currentAmount`, `order.sum` |
-| Medium | `useCustomStore` hydration workaround causes a double render and `undefined` on first render for every subscriber | `useCustomStore.tsx`; Zustand's `persist.onFinishHydration`/`hasHydrated` covers this |
+| Medium | `useCustomStore` hydration workaround causes a double render and `undefined` on first render for every subscriber; it also re-reads the store only on the next store change, which made the home order table appear ~4.7 s late (after the first sync attempt) | `useCustomStore.tsx`. `OrderTable` was moved to direct selectors + `useMounted` in Milestone 3 (table now at ~0.25 s); the other users move in Milestones 4–6 |
 | Medium | Prize total is pushed into a store from a page effect instead of being derived | `setAllWinOrders` in `/payment` |
 | Low | Customer identity (`name`+`color`) is implicit and used inconsistently | see BUSINESS_LOGIC_MAP §3 |
 
@@ -52,10 +52,10 @@ TypeScript `strict` is on and `tsc --noEmit` passes, but it is mostly bypassed:
 |---|---|---|---|
 | `@vercel/kv` | 3.0.0 | **unused**, deprecated (npm warns) | **Removed in Milestone 1** |
 | `autoprefixer` | 10.4 | unused with Tailwind v4 (`@tailwindcss/postcss` handles prefixes) | **Removed in Milestone 1** |
-| `daisyui` | **5.0.0-beta.7** | pre-release; only the `modal*` classes are used | Either pin to a stable 5.x after a visual check, or replace the 6 modals with a small native `<dialog>` component and drop it |
+| `daisyui` | 5.0.0-beta.7 | pre-release; only the `modal*` classes were used | **Removed in Milestone 3** (owner approved); modals use the native `<dialog>` `Sheet` component |
 | `next-auth` | 5.0.0-beta.30 | beta, but v5 has no stable release; widely used | Keep, pin exact version |
 | `next` 16.1.6 / `react` 19.0.0 | current major | supported combination | Keep; no blind upgrades |
-| `tailwindcss` 4.0.5 | | `tailwind.config.ts` is v3 syntax and ignored | Delete the config file; tokens already live in `@theme` |
+| `tailwindcss` 4.0.5 | | `tailwind.config.ts` was v3 syntax and ignored | **Deleted in Milestone 1**; design tokens live in `globals.css` (Milestone 3) |
 | `html-to-image`, `qrcode.react`, `promptparse`, `nanoid`, `lucide-react`, `zustand`, `@upstash/redis` | | in use | Keep |
 
 ## 6. Performance (measured baseline, see PROJECT_AUDIT §4)
@@ -76,14 +76,18 @@ No measurement shows a real performance problem today; these are noted so later 
 |---|---|
 | High | Tables have fixed min-widths (600–780 px) → horizontal scrolling on every phone |
 | High | Draw-result inputs lack `inputMode="numeric"` |
-| High | Pinch-zoom disabled (`maximum-scale=1, user-scalable=0`) |
-| Medium | `<html lang="en">` for Thai content (screen readers, hyphenation, font fallback) |
-| Medium | Bottom nav uses `router.replace` on `<button>`s (no back navigation, no link semantics) |
+| ~~High~~ | ~~Pinch-zoom disabled~~ **Fixed in Milestone 3** (viewport allows zoom) |
+| ~~Medium~~ | ~~`<html lang="en">` for Thai content~~ **Fixed in Milestone 3** (`lang="th"`) |
+| ~~Medium~~ | ~~Bottom nav uses `router.replace` on `<button>`s~~ **Fixed in Milestone 3**: navigation is links (`AppShell`), with back navigation and `aria-current` |
 | Medium | Single-order delete has no confirmation or undo |
 | Medium | Existing orders cannot be edited, only deleted and re-entered |
-| Medium | Icon-only buttons lack accessible labels (`aria-label`) |
+| Medium | Icon-only buttons lack accessible labels (`aria-label`). Milestone 3 added labels to the shell, sheets, sidebar, bill and paid controls; the rest follow in Milestones 4–6 |
 | Low | Nav labels are ambiguous: "รางวัล" opens rates settings, "จ่ายเงิน" opens results/winners |
-| Low | Visual styles repeated inline (≈ 40 near-identical class strings for cards, inputs, buttons) instead of components |
+| Low | Visual styles repeated inline (≈ 40 near-identical class strings for cards, inputs, buttons) instead of components. Milestone 3 added `src/components/ui/` (Sheet, Button, IconButton, ConfirmDialog, PageHeader, EmptyState) and colour tokens; inputs and cards are next |
+| Low | (Found in Milestone 3) The bill slip is a fixed 720 px image, so on a phone it scrolls sideways inside its sheet (also before Milestone 3). Scaling the preview must not change the shared image |
+| Low | (Found in Milestone 3) `/payment` "รายชื่อผู้ถูกรางวัล (n)" counts winning entries, not people, while the list shows one row per customer |
+| Medium | (Found in Milestone 3) `HalfPayTable` copies the half-pay lists into local state once, so a change synced from another device does not appear until the page is reloaded |
+| Low | (Found in Milestone 3) Two open tabs on one device each write their own copy to browser storage; the last one wins locally (cloud sync merges across devices) |
 
 ## 8. Security
 
@@ -91,7 +95,7 @@ No measurement shows a real performance problem today; these are noted so later 
 |---|---|---|
 | Medium | Whitelist hard-coded in source | Move to an env var (`ALLOWED_EMAILS`) so access changes don't need a code change |
 | Medium | No validation or size limit on data written to Redis | A malformed client could store garbage that breaks every device on next load |
-| Low | Missing `/auth/error` page | Denied users see a 404 |
+| ~~Low~~ | ~~Missing `/auth/error` page~~ | **Added in Milestone 3** |
 | Low | Server errors are logged with `console.error` and a generic message is returned | Already safe; keep this pattern |
 | Info | Server actions derive the Redis key from the session | Correct: no cross-user access |
 | Info | `NEXT_PUBLIC_PROMPTPAY_ID` is in the client bundle | Intended: it is printed in the QR anyway |

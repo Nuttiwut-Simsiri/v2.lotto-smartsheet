@@ -12,7 +12,9 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 | `/summary` | สรุปยอด | Per-customer totals, paid status, bills, settlement | Client page |
 | `/rewards` | รางวัล | Payout rates and half-pay (เลขอั้น) lists | Server page + client components |
 | `/payment` | จ่ายเงิน | Enter draw results, compute winners and prizes, congratulation slips | Client page |
+| `/history` | ประวัติ | The newest 4 closed rounds (since Milestone 2) | Client page |
 | `/auth/signin` | (none) | Google sign-in | Client page |
+| `/auth/error` | (none) | Sign-in error, e.g. account not on the whitelist (since Milestone 3) | Server page |
 | `/api/auth/[...nextauth]` | (none) | NextAuth handlers | Route handler |
 
 ---
@@ -21,7 +23,8 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Behavior:** Google OAuth via NextAuth v5 beta. Only e-mails in a hard-coded whitelist in [src/auth.ts](../../src/auth.ts) may sign in. [src/proxy.ts](../../src/proxy.ts) redirects signed-out users to `/auth/signin` and signed-in users away from `/auth/*`. Sign-out button in the profile chip.
 * **Dependencies:** `next-auth`, env `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET`.
 * **Fixed in Milestone 2:** the proxy treated an Auth.js configuration error as signed in (`!!req.auth` is true for the error object), so pages opened without a session; it now requires `req.auth.user`.
-* **Known problems:** a denied login is redirected to `/auth/error`, which does not exist (404). Whitelist changes need a code deploy. The sign-in page shows decorative security claims ("AES-256-GCM", "Encrypted Node") that do not describe what the app does.
+* **Fixed in Milestone 3:** `/auth/error` exists (a denied account sees "บัญชีนี้ไม่ได้รับอนุญาต" instead of a 404); the sign-in page no longer shows security claims that did not describe the app ("AES-256-GCM", "Encrypted Node").
+* **Known problems:** whitelist changes need a code deploy.
 * **Risk:** Medium (lock-out if broken). **Must stay:** yes.
 
 ## F2. Cloud sync (multi-device)
@@ -54,7 +57,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Risk:** Low. **Must stay:** yes (layout may change on mobile).
 
 ## F7. Start a new round ("เริ่มงวดใหม่", was "ลบทั้งหมด")
-* **Behavior (since Milestone 2):** confirmation dialog, then the current round moves to history and an empty round starts (results empty, half-pay lists kept). History (`/history`, "ประวัติ" in the bottom bar) shows the newest 4 closed rounds with results, totals, commission, prizes, dealer balance and per-customer lines; a round can be reopened while the current round has no orders.
+* **Behavior (since Milestone 2):** confirmation dialog, then the current round moves to history and an empty round starts (results empty, half-pay lists kept). History (`/history`, "ประวัติ" in the navigation) shows the newest 4 closed rounds with results, totals, commission, prizes, dealer balance and per-customer lines; a round can be reopened while the current round has no orders.
 * **Baseline behavior:** cleared all orders locally and in the cloud, irreversibly.
 * **Risk:** Medium (rounds older than 4 are dropped). **Must stay:** yes.
 

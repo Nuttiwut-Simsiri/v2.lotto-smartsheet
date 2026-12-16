@@ -1,8 +1,11 @@
 import { Suspense } from 'react'
-import { BottomNavBar } from '@/components/layout/BottomNavbar'
-import { CloudSync } from '@/components/common/CloudSync'
+import type { Viewport } from 'next'
 import './globals.css'
 import { Itim, Mali } from 'next/font/google';
+import { auth } from '@/auth'
+import { AppShell } from '@/components/layout/AppShell'
+import { CloudSync } from '@/components/common/CloudSync'
+import { THEME_COLOR, THEME_INIT_SCRIPT } from '@/components/layout/theme'
 
 const itim = Itim({
   weight: ['400'],
@@ -11,39 +14,49 @@ const itim = Itim({
   variable: '--font-playful',
 });
 
+// Only the weights the UI uses (normal, medium, semibold, bold); 200 and 300
+// were loaded but never used.
 const mali = Mali({
-  weight: ['200', '300', '400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700'],
   subsets: ['latin', 'thai'],
   display: 'swap',
   variable: '--font-friendly',
 });
 
 export const metadata = {
-  title: 'Lotto Smartsheet | Intelligent Lottery Management',
-  description: 'A modern, clean, and easy-to-use lottery management sheet developed with Next.js.',
+  title: 'Lotto Smartsheet',
+  description: 'จัดการรายการซื้อ สรุปยอด และตรวจรางวัลหวย',
 }
 
-export default function RootLayout({
+// Pinch-zoom stays enabled (it was disabled before Milestone 3).
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: THEME_COLOR.dark,
+}
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const session = await auth()
+  const user = session?.user
+    ? { name: session.user.name, email: session.user.email, image: session.user.image }
+    : null
 
   return (
-    <html lang="en" data-theme="dark" className={`${itim.variable} ${mali.variable} font-friendly`}>
+    <html lang="th" data-theme="dark" suppressHydrationWarning className={`${itim.variable} ${mali.variable}`}>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="antialiased min-h-screen bg-background text-foreground overflow-x-hidden">
-        <div className="flex flex-col min-h-screen pb-24">
-          {children}
-        </div>
+      <body className="min-h-dvh antialiased">
         <Suspense fallback={null}>
-          <BottomNavBar />
+          <AppShell user={user}>{children}</AppShell>
           <CloudSync />
         </Suspense>
       </body>
     </html>
   )
 }
-

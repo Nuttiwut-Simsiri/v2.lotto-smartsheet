@@ -8,6 +8,7 @@ import { PAYOUT_RATES } from "@/domain/rates";
 import { useEffect, useState } from "react";
 import { CreditCard, Trophy, CheckCircle2, AlertTriangle, Hash, Share2, Printer, Eye } from "lucide-react";
 import { CongratulationModal } from "@/components/payment/CongratulationModal";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { toJpeg } from 'html-to-image';
 import { useRef } from "react";
 
@@ -27,17 +28,17 @@ const WinningInput = ({ label, value, onChange, maxLength }: any) => {
 
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-zinc-400 ml-1">{label}</label>
+      <label className="text-sm font-medium text-ink-2 ml-1">{label}</label>
       <div className="relative">
         <input
           type="text"
           value={localValue}
           placeholder="00"
           maxLength={maxLength}
-          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-lg font-mono font-bold text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all placeholder-zinc-700"
+          className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-lg font-mono font-bold text-ink focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder-ink-4"
           onChange={handleChange}
         />
-        <Hash className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-700" size={18} />
+        <Hash className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-4" size={18} />
       </div>
     </div>
   );
@@ -110,23 +111,13 @@ export default function PaymentPage() {
   }
 
   return (
-    <main className="animate-fade-in max-w-7xl mx-auto w-full px-4 pt-12 pb-32">
-      <div className="mb-12">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-lg">
-            <CheckCircle2 size={24} />
-          </div>
-          <h1 className="text-4xl font-display font-bold bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">
-            ตรวจสอบและคำนวณผลรางวัล
-          </h1>
-        </div>
-        <p className="text-zinc-500 text-lg ml-11">กรอกผลรางวัลเพื่อคำนวณยอดเงินที่ต้องจ่ายให้ลูกค้า</p>
-      </div>
+    <div className="animate-fade-in">
+      <PageHeader icon={CheckCircle2} title="ตรวจสอบและคำนวณผลรางวัล" subtitle="กรอกผลรางวัลเพื่อดูผู้ถูกรางวัลและยอดที่ต้องจ่าย" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] gap-10 items-start">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[320px_1fr] lg:gap-8">
         {/* Left: Input Form */}
-        <aside className="glass-card p-6 border-zinc-800/50 space-y-6 lg:sticky lg:top-12">
-          <div className="flex items-center gap-2 text-zinc-400 text-sm font-semibold uppercase tracking-wider mb-2">
+        <aside className="glass-card p-6 border-line/50 space-y-6 lg:sticky lg:top-20">
+          <div className="flex items-center gap-2 text-ink-2 text-sm font-semibold mb-2">
             <Trophy size={16} /> ผลรางวัลประจำงวด
           </div>
 
@@ -142,8 +133,8 @@ export default function PaymentPage() {
             <WinningInput label="3 ตัว ล่าง (2)" value={bot3digit2} onChange={(val: string) => setRewardDigit(val, "bot3digit2")} maxLength={3} />
           </div>
 
-          <div className="p-4 bg-blue-500/5 rounded-xl border border-blue-500/10 mt-4">
-            <p className="text-xs text-blue-400 leading-relaxed">
+          <div className="p-4 bg-accent/5 rounded-xl border border-accent/10 mt-4">
+            <p className="text-xs text-accent leading-relaxed">
               * ระบบจะคำนวณหาผู้โชคดีจากตารางการซื้อขายโดยอัตโนมัติ พร้อมหักส่วนลดเลขอั้น (ถ้ามี)
             </p>
           </div>
@@ -152,62 +143,63 @@ export default function PaymentPage() {
         {/* Right: Results Section */}
         <section className="space-y-6">
           <div className="flex items-center justify-between mb-4 px-2">
-            <h3 className="text-xl font-display font-semibold text-white">
-              รายชื่อผู้ถูกรางวัล <span className="text-zinc-500 text-base font-normal ml-2">({winOrders?.length || 0})</span>
+            <h3 className="text-xl font-display font-semibold text-ink">
+              รายชื่อผู้ถูกรางวัล <span className="text-ink-3 text-base font-normal ml-2">({winOrders?.length || 0})</span>
             </h3>
-            <div className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 rounded-xl border border-emerald-500/20">
-              <span className="text-xs text-emerald-500 font-bold uppercase tracking-wider">ยอดจ่ายรวม</span>
-              <span className="text-xl font-mono font-bold text-emerald-400">{totalReward.toLocaleString('th-TH')}</span>
+            <div className="flex items-center gap-2 px-4 py-2 bg-success/10 rounded-xl border border-success/20">
+              <span className="text-xs text-success font-bold">ยอดจ่ายรวม</span>
+              <span className="text-xl font-mono font-bold text-success">{totalReward.toLocaleString('th-TH')}</span>
             </div>
           </div>
 
-          <div className="glass-card border-zinc-800/50 overflow-hidden shadow-2xl">
+          <div className="glass-card border-line/50 overflow-hidden">
             <div className="overflow-x-auto min-w-full">
               <div className="min-w-[600px]">
-                <div className="grid grid-cols-[1.5fr_2fr_1.2fr_0.8fr] bg-zinc-900/50 p-4 border-b border-zinc-800">
+                <div className="grid grid-cols-[1.5fr_2fr_1.2fr_0.8fr] bg-surface/50 p-4 border-b border-line">
                   {["ชื่อลูกค้า", "หมายเลขที่ถูก", "ยอดจ่ายรางวัล", ""].map((h, i) => (
-                    <div key={i} className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest text-center first:text-left first:px-2">
+                    <div key={i} className="text-xs font-bold text-ink-3 text-center first:text-left first:px-2">
                       {h}
                     </div>
                   ))}
                 </div>
 
-                <div className="divide-y divide-zinc-800/50">
+                <div className="divide-y divide-line/50">
                   {groupedWinners && groupedWinners.length > 0 ? (
                     groupedWinners.map((el: any) => (
-                      <div key={el.name} className="grid grid-cols-[1.5fr_2fr_1.2fr_0.8fr] items-center p-5 hover:bg-zinc-800/20 transition-all border-l-4 border-transparent hover:border-emerald-500/30 group">
+                      <div key={el.name} className="grid grid-cols-[1.5fr_2fr_1.2fr_0.8fr] items-center p-5 hover:bg-surface-2/20 transition-all border-l-4 border-transparent hover:border-success/30 group">
                         <div className="px-2">
-                          <div className="text-sm font-bold text-white group-hover:text-emerald-400 transition-colors uppercase">{el.name}</div>
-                          <div className="text-[10px] text-zinc-500 mt-0.5 uppercase tracking-tighter">
+                          <div className="text-sm font-bold text-ink group-hover:text-success transition-colors">{el.name}</div>
+                          <div className="text-xs text-ink-3 mt-0.5">
                             ถูกทั้งหมด {el.details.length} รายการ
                           </div>
                         </div>
 
                         <div className="flex flex-wrap justify-center gap-1.5 px-4">
                           {el.number.split(" ").map((num: string, idx: number) => (
-                            <span key={idx} className="px-3 py-1 bg-blue-500/10 text-blue-400 text-sm font-mono font-bold rounded-lg border border-blue-500/20 shadow-sm">
+                            <span key={idx} className="px-3 py-1 bg-accent/10 text-accent text-sm font-mono font-bold rounded-lg border border-accent/20 shadow-sm">
                               {num}
                             </span>
                           ))}
                         </div>
 
-                        <div className="text-lg font-black text-center text-emerald-400 drop-shadow-sm">
+                        <div className="text-lg font-bold text-center text-success drop-shadow-sm">
                           {el.rewardPrice?.toLocaleString('th-TH')}
                         </div>
 
                         <div className="flex justify-end pr-4">
                           <button
                             onClick={() => openReward(el)}
-                            className="p-3 bg-amber-500/10 text-amber-500 hover:bg-amber-500 hover:text-white rounded-2xl transition-all active:scale-90 shadow-lg shadow-amber-500/5 group/btn"
+                            className="flex h-11 w-11 items-center justify-center bg-warning/10 text-warning hover:bg-warning/20 rounded-xl transition-all active:scale-90 group/btn"
                             title="แชร์ความยินดี"
+                            aria-label={`แชร์ความยินดีกับ ${el.name}`}
                           >
                             <Trophy size={18} className="group-hover/btn:rotate-12 transition-transform" />
                           </button>
                         </div>
                       </div>
                     ))
-                  ) : (
-                    <div className="py-32 flex flex-col items-center justify-center text-zinc-500 gap-4 opacity-40">
+                  ) : orders === undefined ? null : (
+                    <div className="py-32 flex flex-col items-center justify-center text-ink-3 gap-4 opacity-40">
                       <Trophy size={60} />
                       <p className="text-lg font-medium">ยังไม่มีข้อมูลผู้ถูกรางวัลในขณะนี้</p>
                     </div>
@@ -226,6 +218,6 @@ export default function PaymentPage() {
         isSharing={isSharingReward}
         onShare={handleShareReward}
       />
-    </main>
+    </div>
   )
 }

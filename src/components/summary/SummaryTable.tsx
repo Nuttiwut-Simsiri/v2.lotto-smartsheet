@@ -81,16 +81,16 @@ export default function SummaryTable({ headers }: { headers: string[] }) {
             <div className="overflow-x-auto">
                 <div className="min-w-[780px]">
                     {/* Table Header */}
-                    <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1.2fr_0.5fr] bg-zinc-900/50 p-4 border-b border-zinc-800">
+                    <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1.2fr_0.5fr] bg-surface/50 p-4 border-b border-line">
                         {headers.map((h, i) => (
-                            <div key={i} className="text-[10px] sm:text-xs font-bold text-zinc-500 uppercase tracking-widest text-center first:text-left first:px-2">
+                            <div key={i} className="text-xs sm:text-xs font-bold text-ink-3 text-center first:text-left first:px-2">
                                 {h}
                             </div>
                         ))}
                     </div>
 
                     {/* Table Body */}
-                    <div className="divide-y divide-zinc-800/50">
+                    <div className="divide-y divide-line/50">
                         {summaryOrders?.filter((el: any) => el.name).map((el: any) => (
                             <SummaryTableRow
                                 key={el.id}

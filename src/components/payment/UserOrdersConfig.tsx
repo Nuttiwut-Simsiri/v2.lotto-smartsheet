@@ -1,9 +1,11 @@
 "use client"
 import { useMainStore } from "@/hooks/useMainStore";
 import useCustomStore from "@/hooks/useCustomStore";
-import { useRef } from "react";
+import React, { useRef } from "react";
 import { User, X, PlusCircle, History, Hash, Coins, Settings2, Trash2 } from "lucide-react";
 import { ENTRY_ERROR_TEXT, validateNewOrder } from "@/domain/entry";
+import { Sheet, closeSheetOf } from "@/components/ui/Sheet";
+import { Button, IconButton } from "@/components/ui/Button";
 
 const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: string }) => {
     const modalRef = useRef<HTMLDialogElement>(null);
@@ -59,56 +61,55 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
 
     return (
         <>
-            <button
-                className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 rounded-xl text-xs font-bold transition-all border border-zinc-800 hover:border-zinc-700 active:scale-95 shadow-sm"
-                onClick={() => onOpenModal()}
-            >
+            <Button className="text-sm" onClick={() => onOpenModal()} aria-label={`แก้ไขรายการของ ${username}`}>
                 แก้ไข
-            </button>
+            </Button>
 
-            <dialog id="edit_user_orders" className="modal modal-middle md:modal-bottom" ref={modalRef}>
-                <div className="modal-box p-0 bg-zinc-950 border border-zinc-900 rounded-t-[2.5rem] sm:rounded-3xl max-w-5xl w-full max-h-[92vh] sm:max-h-[85vh] overflow-hidden flex flex-col shadow-2xl">
-                    {/* Header with Handle for Mobile */}
-                    <div className="pt-3 pb-1 flex flex-col items-center sm:hidden">
-                        <div className="w-12 h-1.5 bg-zinc-800 rounded-full mb-4 opacity-50" />
-                    </div>
-
-                    <div className="px-6 py-4 border-b border-zinc-900 flex justify-between items-center bg-zinc-950/50 backdrop-blur-xl sticky top-0 z-10">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 bg-blue-500/10 rounded-xl">
-                                <User className="text-blue-500" size={20} />
-                            </div>
-                            <div>
-                                <h3 className="text-lg font-display font-bold text-white leading-none">แก้ไขรายการ</h3>
-                                <p className="text-xs text-zinc-500 mt-1">ลูกค้า: <span style={{ color: hColor }}>{username}</span></p>
+            <Sheet
+                ref={modalRef}
+                title={`แก้ไขรายการของ ${username}`}
+                size="xl"
+                header={
+                    <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 sm:px-6">
+                        <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+                                <User size={20} aria-hidden />
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="text-lg font-bold leading-tight text-ink">แก้ไขรายการ</h2>
+                                <p className="truncate text-sm text-ink-3">ลูกค้า: <span className="text-customer font-semibold" style={{ "--customer": hColor } as React.CSSProperties}>{username}</span></p>
                             </div>
                         </div>
-                        <form method="dialog">
-                            <button className="p-2 hover:bg-zinc-900 rounded-full transition-colors text-zinc-500">
-                                <X size={20} />
-                            </button>
-                        </form>
+                        <IconButton aria-label="ปิด" onClick={(e) => closeSheetOf(e.currentTarget)}>
+                            <X size={22} />
+                        </IconButton>
                     </div>
-
-                    <div className="flex-1 overflow-y-auto custom-scrollbar p-6 sm:p-8">
+                }
+                footer={
+                    <Button variant="primary" size="lg" className="w-full" onClick={() => handleOK()}>
+                        เสร็จสิ้น
+                    </Button>
+                }
+            >
+                    <div className="p-4 sm:p-6">
                         <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-12">
                             {/* Form Section */}
                             <div className="space-y-8">
-                                <div className="flex items-center gap-2 text-zinc-400 text-xs font-bold uppercase tracking-widest bg-zinc-900/50 w-fit px-3 py-1.5 rounded-lg border border-zinc-800/50">
-                                    <PlusCircle size={14} className="text-emerald-500" /> เพิ่มรายการใหม่
+                                <div className="flex items-center gap-2 text-ink-2 text-xs font-bold bg-surface/50 w-fit px-3 py-1.5 rounded-lg border border-line/50">
+                                    <PlusCircle size={14} className="text-success" /> เพิ่มรายการใหม่
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-5">
                                     <div className="space-y-3">
-                                        <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest ml-1 flex items-center gap-2">
-                                            <Hash size={14} className="text-blue-500/50" /> ตัวเลข
+                                        <label className="text-xs font-bold text-ink-3 ml-1 flex items-center gap-2">
+                                            <Hash size={14} className="text-accent/50" /> ตัวเลข
                                         </label>
                                         <input
                                             ref={numInputRef}
                                             type="text"
                                             inputMode="numeric"
                                             placeholder="00"
-                                            className="w-full bg-zinc-900/50 border border-zinc-800/50 rounded-2xl px-5 py-4 text-white font-mono font-bold text-2xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder-zinc-700 text-center"
+                                            className="w-full bg-surface/50 border border-line/50 rounded-2xl px-5 py-4 text-ink font-mono font-bold text-2xl focus:border-accent focus:ring-4 focus:ring-accent/10 outline-none transition-all placeholder-ink-4 text-center"
                                             minLength={2}
                                             maxLength={3}
                                             value={newOrders?.number || ""}
@@ -119,14 +120,14 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                                         />
                                     </div>
                                     <div className="space-y-3">
-                                        <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest ml-1 flex items-center gap-2">
-                                            <Coins size={14} className="text-blue-500/50" /> จำนวนเงิน
+                                        <label className="text-xs font-bold text-ink-3 ml-1 flex items-center gap-2">
+                                            <Coins size={14} className="text-accent/50" /> จำนวนเงิน
                                         </label>
                                         <input
                                             type="number"
                                             inputMode="numeric"
                                             placeholder="0"
-                                            className="w-full bg-zinc-900/50 border border-zinc-800/50 rounded-2xl px-5 py-4 text-white font-mono font-bold text-2xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder-zinc-700 text-center"
+                                            className="w-full bg-surface/50 border border-line/50 rounded-2xl px-5 py-4 text-ink font-mono font-bold text-2xl focus:border-accent focus:ring-4 focus:ring-accent/10 outline-none transition-all placeholder-ink-4 text-center"
                                             value={newOrders?.price || ""}
                                             step={5}
                                             min={0}
@@ -136,8 +137,8 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                                 </div>
 
                                 <div className="space-y-4">
-                                    <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest ml-1 flex items-center gap-2">
-                                        <Settings2 size={14} className="text-blue-500/50" /> ประเภทเลขชุด
+                                    <label className="text-xs font-bold text-ink-3 ml-1 flex items-center gap-2">
+                                        <Settings2 size={14} className="text-accent/50" /> ประเภทเลขชุด
                                     </label>
                                     <div className="flex flex-wrap gap-2">
                                         {setTypes.map(type => {
@@ -147,9 +148,9 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                                                     key={type}
                                                     onClick={() => editNewOrder({ setType: type, color: hColor })}
                                                     className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 border ${isSelected
-                                                        ? "bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20"
-                                                        : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
-                                                        }`}
+ ? "bg-accent-solid border-accent text-on-solid "
+ : "bg-surface border-line text-ink-2 hover:border-line-strong hover:text-ink"
+ }`}
                                                 >
                                                     {type}
                                                 </button>
@@ -159,10 +160,10 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                                 </div>
 
                                 {entryError && newOrders?.number ? (
-                                    <p role="alert" className="text-sm font-medium text-red-400 text-center">{ENTRY_ERROR_TEXT[entryError]}</p>
+                                    <p role="alert" className="text-sm font-medium text-danger text-center">{ENTRY_ERROR_TEXT[entryError]}</p>
                                 ) : null}
                                 <button
-                                    className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-2xl transition-all shadow-lg shadow-emerald-600/20 font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-full py-4 bg-success-solid hover:brightness-110 active:scale-[0.98] text-on-solid rounded-2xl transition-all font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                     onClick={(ev) => handleAddOrder(ev)}
                                     disabled={!!entryError}
                                 >
@@ -173,33 +174,33 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
 
                             {/* History Section */}
                             <div className="space-y-4">
-                                <div className="flex items-center gap-2 text-zinc-400 text-xs font-bold uppercase tracking-widest bg-zinc-900/50 w-fit px-3 py-1.5 rounded-lg border border-zinc-800/50">
-                                    <History size={14} className="text-blue-500" /> รายการสั่งซื้อที่มีอยู่
+                                <div className="flex items-center gap-2 text-ink-2 text-xs font-bold bg-surface/50 w-fit px-3 py-1.5 rounded-lg border border-line/50">
+                                    <History size={14} className="text-accent" /> รายการสั่งซื้อที่มีอยู่
                                 </div>
 
-                                <div className="bg-zinc-900/30 rounded-3xl border border-zinc-800 overflow-hidden flex flex-col h-full min-h-[400px]">
-                                    <div className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_40px] bg-zinc-900/50 p-4 border-b border-zinc-800/50">
+                                <div className="bg-surface/30 rounded-3xl border border-line overflow-hidden flex flex-col h-full min-h-[400px]">
+                                    <div className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_48px] bg-surface/50 p-4 border-b border-line/50">
                                         {["เลข", "บน", "โต๊ด", "ล่าง", "รวม", ""].map(h => (
-                                            <div key={h} className="text-[10px] sm:text-xs font-bold text-zinc-500 uppercase text-center">{h}</div>
+                                            <div key={h} className="text-xs sm:text-xs font-bold text-ink-3 text-center">{h}</div>
                                         ))}
                                     </div>
-                                    <div className="divide-y divide-zinc-900/50 overflow-y-auto max-h-[450px] custom-scrollbar">
+                                    <div className="divide-y divide-line/50 overflow-y-auto max-h-[450px] custom-scrollbar">
                                         {/* New Preview Section (At the top) */}
                                         {previewOrderForUser && previewOrderForUser.length > 0 && (
-                                            <div className="bg-emerald-500/10 border-b border-emerald-500/20 sticky top-0 z-10 backdrop-blur-md">
-                                                <div className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] px-4 py-2 bg-emerald-500/5 flex items-center gap-2">
-                                                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" />
+                                            <div className="bg-success/10 border-b border-success/20 sticky top-0 z-10 backdrop-blur-md">
+                                                <div className="text-xs font-bold text-success px-4 py-2 bg-success/5 flex items-center gap-2">
+                                                    <div className="w-1.5 h-1.5 bg-success-solid rounded-full animate-ping" />
                                                     กำลังจะเพิ่มใหม่
                                                 </div>
                                                 {previewOrderForUser.map((el: any) => (
-                                                    <div key={el.id} className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_40px] p-4 text-center items-center italic bg-emerald-500/5">
-                                                        <div className="font-mono text-emerald-400 font-bold text-lg">{el.number}</div>
-                                                        <div className="text-xs text-emerald-500/80">{el.top || 0}</div>
-                                                        <div className="text-xs text-emerald-500/80">{el.tod || 0}</div>
-                                                        <div className="text-xs text-emerald-500/80">{el.bot || 0}</div>
-                                                        <div className="text-xs font-bold text-emerald-400">{el.sum || 0}</div>
+                                                    <div key={el.id} className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_48px] p-4 text-center items-center italic bg-success/5">
+                                                        <div className="font-mono text-success font-bold text-lg">{el.number}</div>
+                                                        <div className="text-xs text-success/80">{el.top || 0}</div>
+                                                        <div className="text-xs text-success/80">{el.tod || 0}</div>
+                                                        <div className="text-xs text-success/80">{el.bot || 0}</div>
+                                                        <div className="text-xs font-bold text-success">{el.sum || 0}</div>
                                                         <div className="flex justify-center">
-                                                            <div className="w-1.5 h-1.5 bg-emerald-500/50 rounded-full" />
+                                                            <div className="w-1.5 h-1.5 bg-success/50 rounded-full" />
                                                         </div>
                                                     </div>
                                                 ))}
@@ -208,15 +209,16 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
 
                                         {/* History list */}
                                         {historyOrder?.map((el: any) => (
-                                            <div key={el.id} className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_40px] p-4 text-center items-center hover:bg-white/[0.02] transition-colors">
-                                                <div className="font-mono text-blue-400 font-bold text-base">{el.number}</div>
-                                                <div className="text-xs text-zinc-500">{el.top || 0}</div>
-                                                <div className="text-xs text-zinc-500">{el.tod || 0}</div>
-                                                <div className="text-xs text-zinc-500">{el.bot || 0}</div>
-                                                <div className="text-xs font-bold text-white">{el.sum || 0}</div>
+                                            <div key={el.id} className="grid grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_48px] p-4 text-center items-center hover:bg-surface-2 transition-colors">
+                                                <div className="font-mono text-accent font-bold text-base">{el.number}</div>
+                                                <div className="text-xs text-ink-3">{el.top || 0}</div>
+                                                <div className="text-xs text-ink-3">{el.tod || 0}</div>
+                                                <div className="text-xs text-ink-3">{el.bot || 0}</div>
+                                                <div className="text-xs font-bold text-ink">{el.sum || 0}</div>
                                                 <button
                                                     onClick={(ev) => handleRemoveOrder(ev, el.id)}
-                                                    className="text-red-500/30 hover:text-red-500 p-2 hover:bg-red-500/10 rounded-lg transition-all mx-auto"
+                                                    aria-label={`ลบเลข ${el.number}`}
+                                                    className="text-danger/60 hover:text-danger h-11 w-11 flex items-center justify-center hover:bg-danger/10 rounded-lg transition-all mx-auto"
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
@@ -224,7 +226,7 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                                         ))}
 
                                         {(!historyOrder || historyOrder.length === 0) && (!previewOrderForUser || previewOrderForUser.length === 0) && (
-                                            <div className="flex flex-col items-center justify-center py-24 text-zinc-800 gap-3">
+                                            <div className="flex flex-col items-center justify-center py-24 text-ink-4 gap-3">
                                                 <History size={48} className="opacity-20" />
                                                 <p className="text-sm font-medium italic">ไม่มีรายการสั่งซื้อ</p>
                                             </div>
@@ -235,27 +237,7 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                         </div>
                     </div>
 
-                    <div className="p-6 bg-zinc-950 border-t border-zinc-900 sticky bottom-0 z-10 sm:relative sm:z-auto">
-                        <div className="flex flex-col gap-3">
-                            <button
-                                className="w-full py-5 bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white rounded-2xl transition-all shadow-xl shadow-blue-600/25 font-bold text-xl"
-                                onClick={() => handleOK()}
-                            >
-                                ยืนยันการแก้ไขข้อมูล
-                            </button>
-                            <button
-                                onClick={() => modalRef.current?.close()}
-                                className="sm:hidden text-zinc-500 font-medium py-2 text-sm text-center"
-                            >
-                                ยกเลิกและปิด
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <form method="dialog" className="modal-backdrop bg-black/60 backdrop-blur-sm">
-                    <button>close</button>
-                </form>
-            </dialog>
+            </Sheet>
         </>
     )
 }

@@ -203,6 +203,9 @@ export const useMainStore = create<OrderState>()(
                 const result = summarizeOrders(get().orders, get().paidCustomers, get().summaryOrders);
                 set({
                     orders: result.orders,
+                    // the customer list always follows the orders (it used to be
+                    // missing after loading saved data until the next edit)
+                    uniqOrder: customersOf(result.orders),
                     summaryOrders: result.summaryOrders,
                     paidCustomers: result.paidCustomers,
                     total: result.total,

@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { PlusCircle, X, User, Hash, Coins, Settings2, Eye, RefreshCcw, Check } from "lucide-react";
 import { stringToColor } from "@/utils/colors";
 import { useShallow } from 'zustand/react/shallow';
+import { ENTRY_ERROR_TEXT, validateNewOrder } from "@/domain/entry";
 
 const AddSetNumbers = () => {
     const modalRef = useRef<HTMLDialogElement>(null);
@@ -33,8 +34,11 @@ const AddSetNumbers = () => {
 
     const numInputRef = useRef<HTMLInputElement>(null);
 
+    // Why the current entry cannot be added (null when it can)
+    const entryError = newOrders ? validateNewOrder(newOrders) : "number";
+
     const handleAddToList = () => {
-        if (!newOrders?.number) return;
+        if (entryError) return;
         stageCurrentOrder();
         // Focus back to input for faster entry
         setTimeout(() => numInputRef.current?.focus(), 10);
@@ -176,10 +180,13 @@ const AddSetNumbers = () => {
                                     </div>
                                 </div>
 
+                                {entryError && newOrders?.number ? (
+                                    <p role="alert" className="text-sm font-medium text-red-400 text-center">{ENTRY_ERROR_TEXT[entryError]}</p>
+                                ) : null}
                                 <button
                                     className="w-full py-5 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-2xl transition-all shadow-xl shadow-emerald-600/20 font-bold text-xl flex items-center justify-center gap-3 group disabled:opacity-50 disabled:cursor-not-allowed"
                                     onClick={handleAddToList}
-                                    disabled={!newOrders?.number}
+                                    disabled={!!entryError}
                                 >
                                     <span>เพิ่มลงรายการชุดนี้</span>
                                     <PlusCircle size={22} className="group-hover:rotate-90 transition-transform" />

@@ -53,17 +53,12 @@ export default function PaymentPage() {
   const HPNumbers: HPNumbersProps = useCustomStore(useRewardnHPStore, (state: any) => state.HPNumbers)
 
   const setRewardDigit = useRewardnHPStore((state) => state.setRewardDigit)
-  const setAllWinOrders = useRewardnHPStore((state) => state.setAllWinOrders)
 
   const results: DrawResults = { top2digit, bot2digit, top3digit, bot3digit1, bot3digit2 }
   // Prize rules live in src/domain/prize.ts (see docs/audit/BUSINESS_LOGIC_MAP.md §5).
   // Payout rates are fixed (src/domain/rates.ts).
   const winOrders = findWinningOrders(orders, results, PAYOUT_RATES, HPNumbers)
   const totalReward = totalPrize(winOrders)
-
-  useEffect(() => {
-    setAllWinOrders(totalReward)
-  }, [totalReward, setAllWinOrders])
 
   // Grouped by customer name for the winners table and the congratulation slip
   const groupedWinners = groupWinnersByName(winOrders)

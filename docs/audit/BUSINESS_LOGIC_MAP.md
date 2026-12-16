@@ -2,9 +2,25 @@
 
 Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 
-This document records how the app calculates today. It is the reference for regression tests. **Every rule here is the current behavior, including the ones marked as suspected bugs.** Nothing in this document is a proposal to change a rule; changes need explicit approval (see "Open questions" at the end).
+This document records how the app calculated at the baseline commit. Sections 1–7 describe that baseline; **the changes approved since then are listed in section 0 and override it.** Changes need explicit approval.
 
-Since Milestone 1 every rule below is pinned by automated tests: [lotteryUtils.test.ts](../../src/utils/lotteryUtils.test.ts), [useMainStore.test.ts](../../src/hooks/useMainStore.test.ts), [prize.test.ts](../../src/domain/prize.test.ts), [settlement.test.ts](../../src/domain/settlement.test.ts). Run `npm test`.
+Every rule is pinned by automated tests (`npm test`): [lotteryUtils.test.ts](../../src/utils/lotteryUtils.test.ts), [useMainStore.test.ts](../../src/hooks/useMainStore.test.ts), [prize.test.ts](../../src/domain/prize.test.ts), [settlement.test.ts](../../src/domain/settlement.test.ts), [orders.test.ts](../../src/domain/orders.test.ts), [entry.test.ts](../../src/domain/entry.test.ts), [workspace.test.ts](../../src/domain/workspace.test.ts), [cloudSync.test.ts](../../src/sync/cloudSync.test.ts).
+
+---
+
+## 0. Approved changes since the baseline
+
+| Date | Change | Code |
+|---|---|---|
+| 2026-12-16 | Payout rates are fixed: 3 บน 550, 3 โต๊ด 100, 3 ล่าง 120, 2 บน/ล่าง 70 (the prize formula is unchanged) | [rates.ts](../../src/domain/rates.ts) |
+| 2026-12-16 | Commission stays fixed at 20 % (owner confirmed; no setting) | [settlement.ts](../../src/domain/settlement.ts) |
+| 2026-12-16 | **A customer is identified by name only** (trimmed). The same name entered from any screen is the same customer: one colour (that of the first order), one total, one bill, one paid mark. Renaming onto an existing name merges the two; the result is paid only if both were. Replaces section 3 | [orders.ts](../../src/domain/orders.ts) |
+| 2026-12-16 | Paid marks are kept per customer name (`paidCustomers`) and synced to the cloud. Replaces the paid part of section 4 | [orders.ts](../../src/domain/orders.ts) |
+| 2026-12-16 | Entry checks in both modals: a name is required, the number must be 2 or 3 digits, the price must be more than 0, and a type with โต๊ด is refused for 2-digit numbers (2 ตัวมีแค่บนและล่าง). The add button is disabled and the reason is shown | [entry.ts](../../src/domain/entry.ts) |
+| 2026-12-16 | Orders already stored without a name are counted under the customer "ไม่ระบุชื่อ"; stored `NaN` amounts become 0 (they already counted as 0) | [orders.ts](../../src/domain/orders.ts) |
+| 2026-12-16 | A draw result that has not been entered never matches (so an empty-number order can no longer win) | [prize.ts](../../src/domain/prize.ts) |
+| 2026-12-16 | The prize total on `/summary` is computed from the current orders and results, no longer a value stored while `/payment` was open | [usePrizeTotal.ts](../../src/hooks/usePrizeTotal.ts) |
+| 2026-12-16 | Rounds (งวด): "ลบทั้งหมด" became "เริ่มงวดใหม่". The current round (orders, paid marks, results, half-pay lists) moves to history; the new round starts with no orders, no paid marks and no results, and keeps the half-pay lists. History keeps the newest 4 rounds; a closed round can be reopened while the current round has no orders | [workspace.ts](../../src/domain/workspace.ts) |
 
 ---
 
@@ -206,26 +222,26 @@ Worked example: total 1,000, prizes 300 → commission 200; dealerDiff = 300 −
 
 ---
 
-## 8. Suspected bugs in current behavior (not fixed; need a decision)
+## 8. Bugs found in the audit: all fixed in Milestone 2 (approved 2026-12-16)
 
-| # | Behavior | Where | Impact |
-|---|---|---|---|
-| B1 | Clearing the price in the per-customer modal stores `NaN` in the order | [UserOrdersConfig.tsx:125](../../src/components/payment/UserOrdersConfig.tsx#L125) | The row shows `NaN`; totals count it as 0, so the bet is silently not charged |
-| B2 | The per-customer modal can add an order with an **empty number** (type a number, delete it, press add) | `addOrderForUser` has no guard | Empty row; with `top > 0` it also "wins" 2 ตัว บน whenever that result field is empty |
-| B3 | Numbers are not validated (1 digit, letters, spaces accepted) | both entry modals | Invalid rows that can never win but are charged |
-| B4 | Orders with an empty customer name are shown but excluded from every total | `summarize` | The table and the totals disagree; money can go uncounted |
-| B5 | Same name + different colour are separate customers, but filter, bill details and winner grouping use name only | section 3 | A bill can list another customer's rows; winners with the same name merge |
-| B6 | `allWinOrders` updates only while `/payment` is open | [payment/page.tsx:134-136](../../src/app/payment/page.tsx#L134-L136) | Settlement figures on `/summary` can be stale |
-| B7 | 2-digit โต๊ด is sold but can never pay out | section 5.2 | Either intended (not offered by the dealer) or a missing rule |
-| B8 | Paid status (`isPaid`) is not synced to the cloud | `onPaidOrder` | Paid marks are lost on another device or after clearing the browser |
-| B9 | In the per-customer modal, new orders take the customer colour only after a type button is tapped; otherwise they get the form's last colour | `UserOrdersConfig` `onOpenModal` | Orders silently split off into a second customer with the same name (separate total and bill) |
+| # | Baseline behavior | Fix |
+|---|---|---|
+| B1 | Clearing the price in the per-customer modal stored `NaN` (counted as 0) | Price falls back to 0 and an order with price 0 is refused; stored `NaN` becomes 0 |
+| B2 | The per-customer modal could add an order with an empty number, which "won" 2 ตัวบน while that result was empty | Empty numbers are refused; an empty result never matches |
+| B3 | Numbers were not validated | 2 or 3 digits only, in both modals |
+| B4 | Orders with an empty name were shown but left out of every total | A name is required at entry; stored ones count under "ไม่ระบุชื่อ" |
+| B5 | Some screens identified customers by name + colour, others by name only | Name only, everywhere |
+| B6 | The prize total on `/summary` updated only while `/payment` was open | Computed where it is shown |
+| B7 | 2-digit โต๊ด was sold but could never pay out | 2-digit numbers cannot be bought as โต๊ด (owner: not offered). Orders stored before the fix are unchanged |
+| B8 | Paid marks were not synced | Synced with the round |
+| B9 | Per-customer modal orders could take another customer's colour and split the customer | The modal sets the customer's colour; name-only identity makes a split impossible |
 
 ---
 
-## 9. Open questions for the owner
+## 9. Decisions (2026-12-16)
 
-1. **Customer identity.** Should the same name entered later through the main "เพิ่ม" button join the existing customer, or is a separate customer (new colour) intended, e.g. one per bill?
-2. **2-digit โต๊ด.** Should 2-digit โต๊ด pay out (and at what rate), or should the option be blocked for 2-digit numbers? Or leave as is?
-3. **Bugs B1–B6, B8, B9.** May these be fixed? Each fix changes visible numbers in edge cases, so each needs approval.
-4. **Commission.** Is the 20 % fixed, or should it become a setting? (No change will be made without approval.)
-5. **Rounds (งวด).** The app has no concept of a draw round or history: "ลบทั้งหมด" is how a new round starts. Is round history wanted, or out of scope?
+1. **Customer identity:** the same name is the same customer.
+2. **2-digit โต๊ด:** does not exist; only 2 บน and 2 ล่าง are sold.
+3. **Bugs B1–B9:** fix all, as long as the results are correct.
+4. **Commission:** fixed at 20 %.
+5. **Rounds:** wanted, with a short history (3–4 rounds); 4 are kept.

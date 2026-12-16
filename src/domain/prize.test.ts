@@ -68,9 +68,12 @@ describe("winning rules", () => {
     expect(evaluateOrder(order({ number: "5", top: 1 }), results, RATES, []).win).toBe(false);
   });
 
-  it("current behavior (bug B2): an empty-number order wins 2 ตัวบน while that result is still empty", () => {
-    const win = evaluateOrder(order({ number: "", top: 10 }), { ...RESULTS, top2digit: "" }, RATES, []);
-    expect(win).toMatchObject({ win: true, rewardPrice: 900 });
+  it("fixed (bug B2): a result that has not been entered never matches, even an empty number", () => {
+    const empty = { top2digit: "", bot2digit: "", top3digit: "", bot3digit1: "", bot3digit2: "" };
+    for (const number of ["", "12", "123"]) {
+      expect(evaluateOrder(order({ number, top: 10, tod: 10, bot: 10 }), empty, RATES, []).win).toBe(false);
+      expect(evaluateOrder(order({ number, top: 10, tod: 10, bot: 10 }), {}, RATES, []).win).toBe(false);
+    }
   });
 
   it("produces NaN for an empty or non-numeric rate, and parseInt truncates decimals", () => {
@@ -145,6 +148,9 @@ describe("totals and grouping", () => {
 // ---------------------------------------------------------------------------
 // Differential test: the extracted functions must give exactly the same output
 // as a verbatim copy of the original page code, on many random inputs.
+// The only intended difference is bug B2 (an order with an empty number could
+// win while a result was still empty), so the original is given the same
+// orders without the empty-number ones: such an order never wins now.
 // ---------------------------------------------------------------------------
 
 const DIGITS = ["0", "1", "2", "3"] as const;
@@ -203,7 +209,7 @@ describe("extracted prize logic matches the original page code", () => {
       const ordersOrUndefined = r.chance(0.02) ? undefined : orders;
 
       const legacy = legacyPrize(
-        ordersOrUndefined, results.top2digit, results.bot2digit, results.top3digit,
+        ordersOrUndefined?.filter((o) => o.number !== ""), results.top2digit, results.bot2digit, results.top3digit,
         results.bot3digit1, results.bot3digit2, rewards, hp,
       );
       const winners = findWinningOrders(ordersOrUndefined, results, rewards, hp);

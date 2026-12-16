@@ -1,7 +1,7 @@
 'use client'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Home, BarChart3, Trophy, CreditCard } from 'lucide-react'
+import { Home, BarChart3, Trophy, CreditCard, History } from 'lucide-react'
 
 export function BottomNavBar() {
     const pathname = usePathname()
@@ -14,7 +14,8 @@ export function BottomNavBar() {
         { href: "/", icon: Home, label: "หน้าแรก" },
         { href: "/summary", icon: BarChart3, label: "สรุปยอด" },
         { href: "/rewards", icon: Trophy, label: "รางวัล" },
-        { href: "/payment", icon: CreditCard, label: "จ่ายเงิน" }
+        { href: "/payment", icon: CreditCard, label: "จ่ายเงิน" },
+        { href: "/history", icon: History, label: "ประวัติ" }
     ]
 
     return (

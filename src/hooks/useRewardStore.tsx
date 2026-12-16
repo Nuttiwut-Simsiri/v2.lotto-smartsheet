@@ -1,33 +1,29 @@
 import { create } from 'zustand'
 import { persist } from "zustand/middleware";
-import { HPNumbersProps, Rewards } from '@/types/rewards';
+import { HPNumbersProps } from '@/types/rewards';
 
 interface RewardnHPNumbersState {
-    rewards: Rewards;
     HPNumbers: HPNumbersProps;
     topTwoDigit: string;
     botTwoDigit: string;
     topThreeDigit: string;
     botThreeDigit1: string;
     botThreeDigit2: string;
-    allWinOrders: number;
-    setRewards: (newPrice: Partial<Rewards>) => void;
-    setAllWinOrders: (num: number) => void;
     setHPN: (newNumbers: string, key: string) => void;
     setRewardDigit: (num: string, key: string) => void;
 }
 
-
+const RESULT_FIELD: Record<string, keyof RewardnHPNumbersState> = {
+    top2digit: "topTwoDigit",
+    bot2digit: "botTwoDigit",
+    top3digit: "topThreeDigit",
+    bot3digit1: "botThreeDigit1",
+    bot3digit2: "botThreeDigit2",
+};
 
 export const useRewardnHPStore = create<RewardnHPNumbersState>()(
     persist(
         (set, get) => ({
-            rewards: {
-                topThreeDigit: "900",
-                todThreeDigit: "150",
-                botThreeDigit: "450",
-                top2Digit: "90"
-            },
             HPNumbers: {
                 threeDigit: ["3 บน เต็ง โต๊ด", "", "/"],
                 twoDigit: ["2 บน-ล่าง", "", "/"],
@@ -37,69 +33,30 @@ export const useRewardnHPStore = create<RewardnHPNumbersState>()(
             topThreeDigit: "",
             botThreeDigit1: "",
             botThreeDigit2: "",
-            allWinOrders: 0,
-            setAllWinOrders: (num: number) => {
-                set((state) => ({
-                    allWinOrders: num,
-                }))
-            },
             setRewardDigit: (num: string, key: string) => {
-                switch (key) {
-                    case "top2digit":
-                        set((state) => ({
-                            topTwoDigit: num,
-                        }));
-                        break;
-
-                    case "bot2digit":
-                        set((state) => ({
-                            botTwoDigit: num,
-                        }));
-                        break;
-
-                    case "top3digit":
-                        set((state) => ({
-                            topThreeDigit: num,
-                        }));
-                        break;
-
-                    case "bot3digit1":
-                        set((state) => ({
-                            botThreeDigit1: num,
-                        }));
-                        break;
-
-                    case "bot3digit2":
-                        set((state) => ({
-                            botThreeDigit2: num,
-                        }));
-                        break;
-
-                    default:
-                        console.log("key ", key, num)
-                        break;
-                }
-            },
-            setRewards: (newPrice: any) => {
-                set((state) => ({
-                    rewards: { ...state.rewards, ...newPrice },
-                }));
+                const field = RESULT_FIELD[key];
+                if (field) set({ [field]: num } as Partial<RewardnHPNumbersState>);
             },
             setHPN: (newNumbers: string, key: string) => {
-                var temp = get().HPNumbers
-                const formattedNUmbers = newNumbers.split("\n").join(" ")
-                if (key == "3 บน เต็ง โต๊ด") {
-                    temp.threeDigit[1] = formattedNUmbers
-                } else {
-                    temp.twoDigit[1] = formattedNUmbers
-                }
-                set((state) => ({
-                    HPNumbers: { ...state.HPNumbers, ...temp },
-                }));
+                const formatted = newNumbers.split("\n").join(" ")
+                const current = get().HPNumbers
+                // Copy instead of mutating the stored arrays in place
+                set({
+                    HPNumbers: key == "3 บน เต็ง โต๊ด"
+                        ? { ...current, threeDigit: [current.threeDigit[0], formatted, current.threeDigit[2]] }
+                        : { ...current, twoDigit: [current.twoDigit[0], formatted, current.twoDigit[2]] },
+                });
             },
-
         }), {
-        name: "Reward&HPNumbers"
+        name: "Reward&HPNumbers",
+        version: 1,
+        // v0 → v1: drop `rewards` (payout rates are fixed in src/domain/rates.ts)
+        // and `allWinOrders` (the prize total is computed where it is shown).
+        migrate: (persisted) => {
+            const { rewards: _rewards, allWinOrders: _allWinOrders, ...rest } =
+                (persisted ?? {}) as Record<string, unknown>;
+            return rest as unknown as RewardnHPNumbersState;
+        },
     }
     )
 );

@@ -3,6 +3,7 @@ import { useMainStore } from "@/hooks/useMainStore";
 import useCustomStore from "@/hooks/useCustomStore";
 import { useRef } from "react";
 import { User, X, PlusCircle, History, Hash, Coins, Settings2, Trash2 } from "lucide-react";
+import { ENTRY_ERROR_TEXT, validateNewOrder } from "@/domain/entry";
 
 const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: string }) => {
     const modalRef = useRef<HTMLDialogElement>(null);
@@ -17,19 +18,26 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
     const summarize = useMainStore((state) => state.summarize)
     const clearPreviewOrder = useMainStore((state) => state.clearPreviewOrder)
 
-    const historyOrder = orders?.filter((el: any) => el.name === username && el.color === hColor)
+    // A customer is identified by name (one name = one customer)
+    const historyOrder = orders?.filter((el: any) => el.name === username)
+
+    // Why the current entry cannot be added (null when it can)
+    const entryError = newOrders ? validateNewOrder(newOrders) : "number"
+
 
     const onOpenModal = () => {
         makePreviewOrderForUser(newOrders?.setType || "บน", Date.now(), hColor)
         modalRef.current?.showModal()
         clearPreviewOrder()
-        editNewOrder({ name: username })
+        // B9: new orders take this customer's colour without tapping a type first
+        editNewOrder({ name: username, color: hColor })
     }
 
     const numInputRef = useRef<HTMLInputElement>(null);
 
     const handleAddOrder = (ev: React.MouseEvent<HTMLElement> | React.KeyboardEvent) => {
         ev.preventDefault()
+        if (entryError) return
         addOrder()
         setTimeout(() => numInputRef.current?.focus(), 10);
     }
@@ -122,7 +130,7 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                                             value={newOrders?.price || ""}
                                             step={5}
                                             min={0}
-                                            onChange={(ev) => editNewOrder({ price: parseInt(ev.target.value) })}
+                                            onChange={(ev) => editNewOrder({ price: parseInt(ev.target.value) || 0 })}
                                         />
                                     </div>
                                 </div>
@@ -150,9 +158,13 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
                                     </div>
                                 </div>
 
+                                {entryError && newOrders?.number ? (
+                                    <p role="alert" className="text-sm font-medium text-red-400 text-center">{ENTRY_ERROR_TEXT[entryError]}</p>
+                                ) : null}
                                 <button
-                                    className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-2xl transition-all shadow-lg shadow-emerald-600/20 font-bold flex items-center justify-center gap-2"
+                                    className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-2xl transition-all shadow-lg shadow-emerald-600/20 font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                     onClick={(ev) => handleAddOrder(ev)}
+                                    disabled={!!entryError}
                                 >
                                     <PlusCircle size={18} />
                                     <span>เพิ่มเข้าตารางสั่งซื้อ</span>

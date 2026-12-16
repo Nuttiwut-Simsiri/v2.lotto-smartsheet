@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { BottomNavBar } from '@/components/layout/BottomNavbar'
+import { CloudSync } from '@/components/common/CloudSync'
 import './globals.css'
 import { Itim, Mali } from 'next/font/google';
 
@@ -39,6 +40,7 @@ export default function RootLayout({
         </div>
         <Suspense fallback={null}>
           <BottomNavBar />
+          <CloudSync />
         </Suspense>
       </body>
     </html>

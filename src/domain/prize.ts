@@ -1,10 +1,13 @@
 // Prize calculation for the /payment page.
 //
-// Moved out of src/app/payment/page.tsx (commit b9ca85d) without changing its
-// behavior. The original expressions are kept on purpose, including loose
-// equality (==), parseInt on rate strings, and the `|| 0` fallbacks: they
-// define today's results for edge cases. src/domain/prize.test.ts compares this
+// Moved out of src/app/payment/page.tsx (commit b9ca85d). The original
+// expressions are kept on purpose, including loose equality (==), parseInt on
+// rate strings, and the `|| 0` fallbacks. src/domain/prize.test.ts compares this
 // module with a verbatim copy of the original code on random inputs.
+//
+// One deliberate change (bug B2, approved 2026-12-16): a result that has not
+// been entered yet ("" or missing) never matches, so an order with an empty
+// number can no longer win.
 // See docs/audit/BUSINESS_LOGIC_MAP.md §5 for the rules in plain language.
 import { nPermute } from "@/utils/lotteryUtils";
 import type { Order } from "@/types/order";
@@ -54,6 +57,9 @@ export function expandHalfPayNumbers(halfPay: HPNumbersProps | undefined): strin
 
 const rate = (value: string | undefined) => parseInt(value as string);
 
+/** True when the result has been entered and equals the order's number. */
+const hit = (number: string, result: string | undefined) => !!result && number == result;
+
 /** Applies every winning rule to one order. Matching rules add up. */
 export function evaluateOrder(
   order: Order,
@@ -66,7 +72,7 @@ export function evaluateOrder(
   const payRate = halfPayNumbers.includes(order.number) ? 0.5 : 1;
 
   // 2 ตัวบน
-  if (order.top > 0 && order.number == results.top2digit) {
+  if (order.top > 0 && hit(order.number, results.top2digit)) {
     winInfo = {
       win: true, buyAmountLabel: `${winInfo.buyAmountLabel} (บน) ${order.top}`,
       rewardPrice: order.top * (payRate * rate(rewards?.top2Digit)) + winInfo.rewardPrice,
@@ -74,7 +80,7 @@ export function evaluateOrder(
     };
   }
   // 2 ตัวล่าง: paid at the shared 2-digit rate (rewards.top2Digit)
-  if (order.bot > 0 && order.number == results.bot2digit) {
+  if (order.bot > 0 && hit(order.number, results.bot2digit)) {
     winInfo = {
       win: true, buyAmountLabel: `${winInfo.buyAmountLabel} (ล่าง) ${order.bot}`,
       rewardPrice: order.bot * (payRate * rate(rewards?.top2Digit)) + winInfo.rewardPrice,
@@ -82,7 +88,7 @@ export function evaluateOrder(
     };
   }
   // 3 ตัวบน
-  if (order.top > 0 && order.number == results.top3digit) {
+  if (order.top > 0 && hit(order.number, results.top3digit)) {
     winInfo = {
       win: true, buyAmountLabel: `${winInfo.buyAmountLabel} (บน) ${order.top}`,
       rewardPrice: order.top * (payRate * rate(rewards?.topThreeDigit)) + winInfo.rewardPrice,
@@ -90,7 +96,7 @@ export function evaluateOrder(
     };
   }
   // 3 ตัวล่าง: either of the two results, paid once
-  if (order.bot > 0 && (order.number == results.bot3digit1 || order.number == results.bot3digit2)) {
+  if (order.bot > 0 && (hit(order.number, results.bot3digit1) || hit(order.number, results.bot3digit2))) {
     winInfo = {
       win: true, buyAmountLabel: `${winInfo.buyAmountLabel} (ล่าง) ${order.bot}`,
       rewardPrice: order.bot * (payRate * rate(rewards?.botThreeDigit)) + winInfo.rewardPrice,
@@ -99,7 +105,7 @@ export function evaluateOrder(
   }
   // 3 ตัวโต๊ด: any permutation of the number equals 3 ตัวบน; half-pay if any
   // permutation is on the half-pay list
-  if (order.tod > 0 && setNumbers.includes(results.top3digit as string)) {
+  if (order.tod > 0 && !!results.top3digit && setNumbers.includes(results.top3digit)) {
     const payRateTod = setNumbers.filter((num) => halfPayNumbers.includes(num)).length > 0 ? 0.5 : 1;
     winInfo = {
       win: true, buyAmountLabel: `${winInfo.buyAmountLabel} (โต๊ด) ${order.tod}`,

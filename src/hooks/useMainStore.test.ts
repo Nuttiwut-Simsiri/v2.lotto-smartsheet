@@ -1,16 +1,12 @@
-// Characterization tests for the order store. They drive the store through the
-// same action sequences the UI uses and pin the behavior at commit b9ca85d,
-// including known bugs (marked "current behavior"), so any change is deliberate.
+// Tests for the order store. They drive the store through the same action
+// sequences the UI uses. Written at commit b9ca85d to pin the original
+// behavior; the tests for bugs B1, B2, B4, B5, B7 and B9 were changed in
+// Milestone 2 to the fixed behavior approved by the owner on 2026-12-16
+// (see docs/audit/BUSINESS_LOGIC_MAP.md §8).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const cloud = vi.hoisted(() => ({
-  saveOrdersToCloud: vi.fn(async (_orders: unknown) => ({ success: true })),
-  fetchOrdersFromCloud: vi.fn(async () => ({ success: true, data: [] as unknown[] })),
-}));
-vi.mock("@/actions/kvActions", () => cloud);
-
-import { useMainStore } from "./useMainStore";
-import type { Order } from "@/types/order";
+import { migrateMainStore, useMainStore } from "./useMainStore";
+import type { Order, SummaryOrder } from "@/types/order";
 
 const store = () => useMainStore.getState();
 
@@ -32,8 +28,6 @@ const rows = () =>
 
 beforeEach(() => {
   vi.useFakeTimers();
-  cloud.saveOrdersToCloud.mockClear();
-  cloud.fetchOrdersFromCloud.mockClear();
   useMainStore.setState(useMainStore.getInitialState(), true);
 });
 
@@ -93,15 +87,15 @@ describe("merging, ordering and per-customer totals", () => {
     vi.setSystemTime(2_000);
     enterViaMainModal({ name: "B", color: "cB" }, [{ number: "34", price: 20, setType: "บน+ล่าง" }]);
     vi.setSystemTime(3_000);
-    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "56", price: 1, setType: "บน+ล่าง+โต๊ด" }]);
+    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "567", price: 1, setType: "บน+ล่าง+โต๊ด" }]);
 
     expect(rows()).toEqual([
       { name: "A", number: "12", top: 10, tod: 0, bot: 0, sum: 0 },
-      { name: "A", number: "56", top: 1, tod: 1, bot: 1, sum: 13 },
+      { name: "A", number: "567", top: 1, tod: 1, bot: 1, sum: 13 },
       { name: "B", number: "34", top: 20, tod: 0, bot: 20, sum: 40 },
     ]);
     expect(store().summaryOrders.map(({ name, number, top, tod, bot, sum, isPaid }) => ({ name, number, top, tod, bot, sum, isPaid }))).toEqual([
-      { name: "A", number: "12 56", top: 11, tod: 1, bot: 1, sum: 13, isPaid: false },
+      { name: "A", number: "12 567", top: 11, tod: 1, bot: 1, sum: 13, isPaid: false },
       { name: "B", number: "34", top: 20, tod: 0, bot: 20, sum: 40, isPaid: false },
     ]);
     expect(store().total).toBe(53);
@@ -109,22 +103,39 @@ describe("merging, ordering and per-customer totals", () => {
     expect(store().uniqOrder.map((o) => o.name)).toEqual(["A", "B"]);
   });
 
-  it("treats the same name with a different colour as a separate customer", () => {
+  it("treats the same name as the same customer whatever colour the form had (owner's decision)", () => {
     enterViaMainModal({ name: "A", color: "c1" }, [{ number: "12", price: 10, setType: "บน" }]);
-    enterViaMainModal({ name: "A", color: "c2" }, [{ number: "12", price: 10, setType: "บน" }]);
-    expect(store().orders).toHaveLength(2);
-    expect(store().summaryOrders).toHaveLength(2);
-    expect(store().total).toBe(20);
+    enterViaMainModal({ name: "A", color: "c2" }, [
+      { number: "12", price: 10, setType: "บน" },
+      { number: "34", price: 5, setType: "ล่าง" },
+    ]);
+    expect(store().orders.map(({ name, number, top, bot, color }) => ({ name, number, top, bot, color }))).toEqual([
+      { name: "A", number: "12", top: 20, bot: 0, color: "c1" },
+      { name: "A", number: "34", top: 0, bot: 5, color: "c1" },
+    ]);
+    expect(store().summaryOrders).toHaveLength(1);
+    expect(store().uniqOrder).toHaveLength(1);
+    expect(store().total).toBe(25);
   });
 
-  it("current behavior (bug B4): keeps orders with an empty name but leaves them out of every total", () => {
-    enterViaMainModal({ name: "", color: "c0" }, [{ number: "12", price: 10, setType: "บน" }]);
-    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "34", price: 7, setType: "บน" }]);
-    expect(store().orders.map((o) => o.name)).toEqual(["", "A"]);
-    expect(store().summaryOrders.map((s) => s.name)).toEqual(["A"]);
-    expect(store().uniqOrder.map((o) => o.name)).toEqual(["A"]);
-    expect(store().total).toBe(7);
+  it("ignores spaces around a name", () => {
+    enterViaMainModal({ name: "A", color: "c1" }, [{ number: "12", price: 10, setType: "บน" }]);
+    enterViaMainModal({ name: " A ", color: "c2" }, [{ number: "34", price: 10, setType: "บน" }]);
+    expect(store().summaryOrders.map((s) => [s.name, s.sum])).toEqual([["A", 20]]);
   });
+
+  it("previews a returning customer's orders in that customer's colour", () => {
+    enterViaMainModal({ name: "A", color: "c1" }, [{ number: "12", price: 10, setType: "บน" }]);
+    store().editNewOrder({ name: "A", color: "fresh", number: "34" });
+    expect(store().previewOrder.map((o) => o.color)).toEqual(["c1"]);
+  });
+
+  it("fixed (bug B4): the main modal refuses an order without a name", () => {
+    enterViaMainModal({ name: "", color: "c0" }, [{ number: "12", price: 10, setType: "บน" }]);
+    enterViaMainModal({ name: "   ", color: "c0" }, [{ number: "12", price: 10, setType: "บน" }]);
+    expect(store().orders).toEqual([]);
+  });
+
 });
 
 describe("paid status", () => {
@@ -145,14 +156,6 @@ describe("paid status", () => {
     expect(store().currentAmount).toBe(0);
   });
 
-  it("current behavior (bug B8): paid status is never sent to the cloud", () => {
-    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "12", price: 10, setType: "บน" }]);
-    vi.runAllTimers();
-    cloud.saveOrdersToCloud.mockClear();
-    store().onPaidOrder(true, store().summaryOrders[0].id);
-    vi.runAllTimers();
-    expect(cloud.saveOrdersToCloud).not.toHaveBeenCalled();
-  });
 });
 
 describe("per-customer modal (แก้ไข)", () => {
@@ -160,7 +163,7 @@ describe("per-customer modal (แก้ไข)", () => {
   function openCustomerModal(name: string, color: string) {
     store().makePreviewOrderForUser(store().newOrders.setType || "บน", Date.now(), color);
     store().clearPreviewOrder();
-    store().editNewOrder({ name });
+    store().editNewOrder({ name, color });
   }
 
   it("adds orders directly to the table and clears the number", () => {
@@ -188,40 +191,60 @@ describe("per-customer modal (แก้ไข)", () => {
     expect(store().total).toBe(3);
   });
 
-  it("current behavior (bug B1): a cleared price field stores NaN on the row, and totals count it as 0", () => {
+  it("fixed (bug B1): a cleared or zero price is refused", () => {
     openCustomerModal("A", "cA");
-    store().editNewOrder({ setType: "บน", color: "cA" });
-    store().editNewOrder({ number: "12", price: parseInt("") });
+    store().editNewOrder({ setType: "บน", number: "12", price: parseInt("") });
     store().addOrderForUser();
-    expect(store().orders[0].top).toBeNaN();
-    expect(store().orders[0].sum).toBe(0);
-    expect(store().total).toBe(0);
+    store().editNewOrder({ price: 0 });
+    store().addOrderForUser();
+    expect(store().orders).toEqual([]);
   });
 
-  it("current behavior (bug B2): typing then deleting the number adds an order with an empty number", () => {
+  it("fixed (bug B2): typing then deleting the number adds nothing", () => {
     openCustomerModal("A", "cA");
-    store().editNewOrder({ setType: "บน", color: "cA", price: 10 });
+    store().editNewOrder({ setType: "บน", price: 10 });
     store().editNewOrder({ number: "1" });
     store().editNewOrder({ number: "" });
     store().addOrderForUser();
-    expect(rows()).toEqual([{ name: "A", number: "", top: 10, tod: 0, bot: 0, sum: 10 }]);
+    expect(store().orders).toEqual([]);
   });
 
-  it("current behavior (bug B9): without tapping a type button, orders take the form's last colour and split the customer", () => {
+  it("fixed (bug B3): a 1-digit, 4-digit or non-numeric number is refused in both modals", () => {
+    for (const number of ["1", "1234", "1a", "a1", " 12"]) {
+      openCustomerModal("A", "cA");
+      store().editNewOrder({ setType: "บน", price: 10, number });
+      store().addOrderForUser();
+      enterViaMainModal({ name: "A", color: "cA" }, [{ number, price: 10, setType: "บน" }]);
+    }
+    expect(store().orders).toEqual([]);
+  });
+
+  it("fixed (bug B7): 2-digit numbers cannot be bought as โต๊ด; 3-digit numbers can", () => {
+    for (const setType of ["โต๊ด", "บน+โต๊ด", "บน+ล่าง+โต๊ด", "ชุด (โต๊ด)", "ชุด (บน+โต๊ด)"]) {
+      enterViaMainModal({ name: "A", color: "cA" }, [{ number: "12", price: 10, setType }]);
+    }
+    expect(store().orders).toEqual([]);
+    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "123", price: 10, setType: "บน+โต๊ด" }]);
+    expect(rows()).toEqual([{ name: "A", number: "123", top: 10, tod: 10, bot: 0, sum: 20 }]);
+  });
+
+  it("fixed (bug B9): orders added for a customer always join that customer", () => {
     enterViaMainModal({ name: "A", color: "cA" }, [{ number: "12", price: 10, setType: "บน" }]);
     enterViaMainModal({ name: "B", color: "cB" }, [{ number: "34", price: 10, setType: "บน" }]);
-    openCustomerModal("A", "cA");
+    // the old modal sequence, which left the form on B's colour
+    store().makePreviewOrderForUser("บน", Date.now(), "cA");
+    store().clearPreviewOrder();
+    store().editNewOrder({ name: "A" });
     store().editNewOrder({ number: "56" });
     store().addOrderForUser();
 
-    const added = store().orders.find((o) => o.number === "56")!;
-    expect(added).toMatchObject({ name: "A", color: "cB" });
-    expect(store().summaryOrders.filter((s) => s.name === "A")).toHaveLength(2);
+    expect(store().orders.find((o) => o.number === "56")).toMatchObject({ name: "A", color: "cA" });
+    expect(store().summaryOrders.filter((s) => s.name === "A")).toHaveLength(1);
   });
 });
 
 describe("renaming a customer", () => {
-  it("renames only the matching name + colour, keeps paid status, and follows the active filter", () => {
+  it("renames the whole customer, keeps paid status, and follows the active filter", () => {
     enterViaMainModal({ name: "A", color: "c1" }, [{ number: "12", price: 10, setType: "บน" }]);
     enterViaMainModal({ name: "A", color: "c2" }, [{ number: "34", price: 10, setType: "บน" }]);
     const first = store().summaryOrders[0];
@@ -230,10 +253,29 @@ describe("renaming a customer", () => {
 
     store().updateCustomerName("A", "Z", "c1");
 
-    expect(store().orders.map((o) => `${o.name}/${o.color}`)).toEqual(["Z/c1", "A/c2"]);
+    expect(store().orders.map((o) => `${o.name}/${o.color}`)).toEqual(["Z/c1", "Z/c1"]);
     expect(store().summaryOrders.find((s) => s.name === "Z")).toMatchObject({ id: first.id, isPaid: true });
     expect(store().filterKeyword).toBe("Z");
-    expect(store().currentAmount).toBe(10);
+    expect(store().currentAmount).toBe(20);
+  });
+
+  it("renaming onto an existing name merges the customers; the result is paid only if both were", () => {
+    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "12", price: 10, setType: "บน" }]);
+    enterViaMainModal({ name: "B", color: "cB" }, [{ number: "12", price: 5, setType: "บน" }]);
+    enterViaMainModal({ name: "C", color: "cC" }, [{ number: "99", price: 1, setType: "บน" }]);
+    const [a, , c] = store().summaryOrders;
+    store().onPaidOrder(true, a.id);
+    store().onPaidOrder(true, c.id);
+
+    store().updateCustomerName("B", "A");
+
+    expect(rows()).toEqual([
+      { name: "A", number: "12", top: 15, tod: 0, bot: 0, sum: 15 },
+      { name: "C", number: "99", top: 1, tod: 0, bot: 0, sum: 1 },
+    ]);
+    expect(store().orders[0].color).toBe("cA");
+    expect(store().summaryOrders.map((s) => [s.name, s.isPaid])).toEqual([["A", false], ["C", true]]);
+    expect(store().currentAmount).toBe(1);
   });
 
   it("ignores an empty or unchanged name", () => {
@@ -244,57 +286,41 @@ describe("renaming a customer", () => {
   });
 });
 
-describe("cloud sync", () => {
-  it("saves the full order list once, 2 seconds after the last change", async () => {
-    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "12", price: 10, setType: "บน" }]);
-    vi.advanceTimersByTime(1_500);
-    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "34", price: 10, setType: "บน" }]);
-    vi.advanceTimersByTime(1_999);
-    expect(cloud.saveOrdersToCloud).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(1);
-    expect(cloud.saveOrdersToCloud).toHaveBeenCalledTimes(1);
-    const saved = cloud.saveOrdersToCloud.mock.calls[0][0] as Order[];
-    expect(saved.map((o) => o.number)).toEqual(["12", "34"]);
-    expect(store().lastSynced).not.toBeNull();
-    expect(store().isSyncing).toBe(false);
+describe("upgrading data saved by the previous version (persist v0 → v1)", () => {
+  const order = (o: Partial<Order>): Order => ({
+    id: "id", tm: 1, name: "A", number: "12", top: 0, tod: 0, bot: 0, sum: 0, color: "c", ...o,
   });
+  const summary = (name: string, isPaid: boolean): SummaryOrder =>
+    ({ id: name, name, number: "", top: 0, tod: 0, bot: 0, sum: 0, isPaid });
 
-  it("delete-all clears local orders and totals and uploads an empty list", async () => {
-    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "12", price: 10, setType: "บน" }]);
-    store().removeAllOrder();
-    expect(store()).toMatchObject({ orders: [], uniqOrder: [], summaryOrders: [], total: 0, currentAmount: 0 });
-    await vi.runAllTimersAsync();
-    expect(cloud.saveOrdersToCloud).toHaveBeenLastCalledWith([]);
-  });
+  it("merges same-name customers, names empty ones, zeroes NaN and moves paid marks to names", () => {
+    const migrated = migrateMainStore({
+      orders: [
+        order({ id: "1", tm: 1, name: "A", number: "12", top: 10, color: "c1" }),
+        order({ id: "2", tm: 2, name: "A", number: "12", top: 5, color: "c2" }),
+        order({ id: "3", tm: 3, name: "", number: "34", bot: NaN, tod: 4, color: "c0" }),
+        order({ id: "4", tm: 4, name: "B", number: "56", top: 1, color: "cB" }),
+      ],
+      summaryOrders: [summary("A", true), summary("A", false), summary("B", true)],
+      filterKeyword: "ทั้งหมด",
+    }, 0);
 
-  it("hydration replaces local orders with a non-empty cloud list and re-summarizes (customer order = first position in the stored list, not earliest tm)", async () => {
-    enterViaMainModal({ name: "Local", color: "cL" }, [{ number: "99", price: 1, setType: "บน" }]);
-    const cloudOrders: Order[] = [
-      { id: "b", tm: 2, name: "B", number: "34", top: 0, tod: 5, bot: 0, sum: 0, color: "cB" },
-      { id: "a", tm: 1, name: "A", number: "12", top: 10, tod: 0, bot: 0, sum: 0, color: "cA" },
-      { id: "a2", tm: 3, name: "A", number: "12", top: 1, tod: 0, bot: 0, sum: 0, color: "cA" },
-    ];
-    cloud.fetchOrdersFromCloud.mockResolvedValueOnce({ success: true, data: cloudOrders });
-
-    await store().hydrateCloud();
-
-    expect(rows()).toEqual([
-      { name: "B", number: "34", top: 0, tod: 5, bot: 0, sum: 5 },
-      { name: "A", number: "12", top: 11, tod: 0, bot: 0, sum: 11 },
+    expect(migrated.orders!.map(({ id, name, number, top, tod, bot, color }) => ({ id, name, number, top, tod, bot, color }))).toEqual([
+      { id: "1", name: "A", number: "12", top: 15, tod: 0, bot: 0, color: "c1" },
+      { id: "3", name: "ไม่ระบุชื่อ", number: "34", top: 0, tod: 4, bot: 0, color: "c0" },
+      { id: "4", name: "B", number: "56", top: 1, tod: 0, bot: 0, color: "cB" },
     ]);
-    expect(store().total).toBe(16);
-    expect(store().isloaded).toBe(true);
+    expect(migrated.paidCustomers).toEqual(["B"]);
+    expect(migrated.uniqOrder!.map((o) => o.name)).toEqual(["A", "ไม่ระบุชื่อ", "B"]);
+    expect(migrated.filterKeyword).toBe("ทั้งหมด");
   });
 
-  it("hydration keeps local orders when the cloud is empty or the fetch fails", async () => {
-    enterViaMainModal({ name: "Local", color: "cL" }, [{ number: "99", price: 1, setType: "บน" }]);
-    await store().hydrateCloud();
-    expect(rows().map((r) => r.number)).toEqual(["99"]);
+  it("leaves state from the current version alone", () => {
+    const state = { orders: [order({ name: "" })], paidCustomers: [] };
+    expect(migrateMainStore(state, 1)).toBe(state);
+  });
 
-    cloud.fetchOrdersFromCloud.mockResolvedValueOnce({ success: false, error: "x" } as never);
-    await store().hydrateCloud();
-    expect(rows().map((r) => r.number)).toEqual(["99"]);
-    expect(store().isloaded).toBe(true);
+  it("copes with missing fields", () => {
+    expect(migrateMainStore(undefined, 0)).toMatchObject({ orders: [], uniqOrder: [], paidCustomers: [] });
   });
 });

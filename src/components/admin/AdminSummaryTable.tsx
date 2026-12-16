@@ -1,11 +1,12 @@
 import useCustomStore from "@/hooks/useCustomStore";
 import { useMainStore } from "@/hooks/useMainStore";
-import { useRewardnHPStore } from "@/hooks/useRewardStore";
+import { usePrizeTotal } from "@/hooks/usePrizeTotal";
 import { agentPaysDealer, computeSettlement } from "@/domain/settlement";
 import { ArrowUpRight, ArrowDownRight, CircleDollarSign } from 'lucide-react';
 
 export default function SummaryTable() {
-    const allWinOrders = useCustomStore(useRewardnHPStore, (state: any) => state.allWinOrders)
+    // B6: computed from the current orders and results, not a stored value
+    const allWinOrders = usePrizeTotal()
     const total = useCustomStore(useMainStore, (state: any) => state.total)
     const currentAmount = useCustomStore(useMainStore, (state: any) => state.currentAmount)
 

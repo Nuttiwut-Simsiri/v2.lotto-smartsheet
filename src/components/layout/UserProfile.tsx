@@ -2,6 +2,7 @@
 import { handleSignOut } from "@/actions/auth"
 import { LogOut, User, Cloud, CloudOff, RefreshCw } from "lucide-react"
 import { useMainStore } from "@/hooks/useMainStore"
+import { useRoundStore } from "@/hooks/useRoundStore"
 
 interface UserProfileProps {
     session: any
@@ -10,6 +11,7 @@ interface UserProfileProps {
 export function UserProfile({ session }: UserProfileProps) {
     const isSyncing = useMainStore((state) => state.isSyncing)
     const lastSynced = useMainStore((state) => state.lastSynced)
+    const syncFailed = useRoundStore((state) => state.syncStatus === "error")
 
     if (!session?.user) return null
 
@@ -18,6 +20,10 @@ export function UserProfile({ session }: UserProfileProps) {
             <div className="flex items-center gap-2 mr-2">
                 {isSyncing ? (
                     <RefreshCw size={14} className="text-blue-500 animate-spin" />
+                ) : syncFailed ? (
+                    <span className="flex items-center gap-1 text-red-400 text-[10px] font-medium" title="ข้อมูลยังเก็บอยู่ในเครื่องนี้ จะซิงก์อีกครั้งเมื่อเปิดแอปหรือแก้ไขข้อมูล">
+                        <CloudOff size={14} /> ซิงก์ไม่สำเร็จ
+                    </span>
                 ) : lastSynced ? (
                     <Cloud size={14} className="text-emerald-500" />
                 ) : (

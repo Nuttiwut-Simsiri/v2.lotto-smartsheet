@@ -3,14 +3,19 @@ import { persist } from "zustand/middleware";
 import { Order, SummaryOrder, NewOrder } from '../types/order';
 import { nanoid } from 'nanoid'
 import { stringToColor } from '@/utils/colors';
-import { saveOrdersToCloud, fetchOrdersFromCloud } from '@/actions/kvActions';
+import { calculatePreviewOrders } from '@/utils/lotteryUtils';
 import {
-    calculatePreviewOrders,
-    consolidateOrders
-} from '@/utils/lotteryUtils';
+    customerColor,
+    customerName,
+    customersOf,
+    mergePaidMarks,
+    normalizeOrders,
+    summarizeOrders,
+} from '@/domain/orders';
+import { validateNewOrder } from '@/domain/entry';
 
-let syncTimer: NodeJS.Timeout | null = null;
-const SYNC_DELAY = 2 * 1000; // 2 seconds
+// Cloud sync lives in src/sync/cloudSync.ts: it watches this store and saves
+// changes, so actions here only change local state.
 
 interface OrderState {
     // State
@@ -22,9 +27,13 @@ interface OrderState {
     isloaded: boolean;
     filterKeyword: string;
     summaryOrders: SummaryOrder[];
+    /** Names of customers marked as paid (a customer is identified by name). */
+    paidCustomers: string[];
     total: number;
     currentAmount: number;
+    /** Set by src/sync/cloudSync.ts */
     isSyncing: boolean;
+    /** Set by src/sync/cloudSync.ts */
     lastSynced: number | null;
 
     // Actions: Configuration & General
@@ -35,7 +44,6 @@ interface OrderState {
     addOrder: () => void;
     addOrderForUser: () => void;
     removeOrder: (id: string) => void;
-    removeAllOrder: () => void;
     editOrder: (newData: Partial<Order>, index: number) => void;
     editNewOrder: (newData: Partial<NewOrder>) => void;
 
@@ -59,11 +67,6 @@ interface OrderState {
     removeStagedOrder: (id: string) => void;
     clearStagedOrders: () => void;
     commitStagedOrders: () => void;
-
-    // Cloud Actions
-    syncToCloud: () => Promise<void>;
-    forceSyncToCloud: () => Promise<void>;
-    hydrateCloud: () => Promise<void>;
 }
 
 export const useMainStore = create<OrderState>()(
@@ -86,6 +89,7 @@ export const useMainStore = create<OrderState>()(
             previewOrder: [],
             previewOrderForUser: [],
             summaryOrders: [],
+            paidCustomers: [],
             total: 0,
             currentAmount: 0,
             isloaded: false,
@@ -98,76 +102,34 @@ export const useMainStore = create<OrderState>()(
 
             // --- Order Management Actions ---
             addOrder: () => {
-                const combined = [...get().orders, ...get().previewOrder];
-                const consolidated = consolidateOrders(combined);
-                const uniqUsers = [...new Map(consolidated.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name);
-
-                set({
-                    orders: consolidated
-                        .sort((a, b) => a.tm - b.tm)
-                        .sort((a, b) => {
-                            const indexA = uniqUsers.findIndex(el => el.name === a.name);
-                            const indexB = uniqUsers.findIndex(el => el.name === b.name);
-                            return indexA - indexB;
-                        }),
-                    uniqOrder: uniqUsers as Order[]
-                });
-
+                setOrders(set, [...get().orders, ...get().previewOrder]);
                 get().summarize();
-                get().syncToCloud();
             },
 
             addOrderForUser: () => {
-                const combined = [...get().orders, ...get().previewOrderForUser];
-                const consolidated = consolidateOrders(combined);
-                const uniqUsers = [...new Map(consolidated.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name);
-
-                set({
-                    orders: consolidated
-                        .sort((a, b) => a.tm - b.tm)
-                        .sort((a, b) => {
-                            const indexA = uniqUsers.findIndex(el => el.name === a.name);
-                            const indexB = uniqUsers.findIndex(el => el.name === b.name);
-                            return indexA - indexB;
-                        }),
-                    uniqOrder: uniqUsers as Order[]
-                });
+                // B1/B2/B3/B7: refuse an order the form shows as invalid
+                if (validateNewOrder(get().newOrders) || get().previewOrderForUser.length === 0) return;
+                setOrders(set, [...get().orders, ...get().previewOrderForUser]);
 
                 get().summarize();
                 set({
                     previewOrderForUser: [],
                     newOrders: { ...get().newOrders, number: "" }
                 });
-                get().syncToCloud();
             },
 
             removeOrder: (id: string) => {
-                const filtered = get().orders.filter(el => el.id !== id);
-                set({
-                    orders: filtered,
-                    uniqOrder: [...new Map(filtered.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name) as Order[]
-                });
+                setOrders(set, get().orders.filter(el => el.id !== id));
                 get().summarize();
-                get().syncToCloud();
-            },
-
-            removeAllOrder: () => {
-                set({ orders: [], uniqOrder: [] });
-                get().summarize();
-                get().syncToCloud();
             },
 
             editOrder: (newData: Partial<Order>, index: number) => {
                 const temp = [...get().orders];
                 if (temp[index]) {
                     temp[index] = { ...temp[index], ...newData };
-                    set({
-                        orders: temp,
-                        uniqOrder: [...new Map(temp.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name) as Order[]
-                    });
+                    setOrders(set, temp);
                     get().summarize();
-                    get().syncToCloud();
-                }
+                    }
             },
 
             editNewOrder: (newData: Partial<NewOrder>) => {
@@ -182,42 +144,43 @@ export const useMainStore = create<OrderState>()(
             },
 
             // --- Customer Management Actions ---
-            updateCustomerName: (oldName: string, newName: string, color?: string) => {
-                if (!newName || oldName === newName) return;
+            // A customer is identified by name (owner's decision, 2026-12-16), so
+            // `color` is ignored. Renaming onto an existing name merges the two
+            // customers; the result keeps that customer's colour and is paid
+            // only if both were paid.
+            updateCustomerName: (oldName: string, newName: string, _color?: string) => {
+                const from = customerName(oldName);
+                const to = newName?.trim();
+                if (!to || from === to) return;
 
-                const updatedOrders = get().orders.map(order => {
-                    const matchesName = order.name === oldName;
-                    const matchesColor = color ? order.color === color : true;
-                    return (matchesName && matchesColor) ? { ...order, name: newName } : order;
-                });
-
-                const updatedSummary = get().summaryOrders.map(summary => {
-                    const matchesName = summary.name === oldName;
-                    const matchesColor = color ? (summary as any).color === color : true;
-                    return (matchesName && matchesColor) ? { ...summary, name: newName } : summary;
-                });
+                const orders = get().orders;
+                const targetColor = customerColor(orders, to);
+                const renamed = orders.map(order =>
+                    order.name === from ? { ...order, name: to, color: targetColor ?? order.color } : order
+                );
+                const paid = get().paidCustomers;
+                const existsAlready = orders.some(o => o.name === to);
+                const paidCustomers = mergePaidMarks([
+                    ...orders.map(o => o.name).filter(n => n !== from && n !== to).map(n => ({ name: n, isPaid: paid.includes(n) })),
+                    { name: to, isPaid: paid.includes(from) },
+                    ...(existsAlready ? [{ name: to, isPaid: paid.includes(to) }] : []),
+                ]);
+                const summaryOrders = get().summaryOrders.map(s => s.name === from && !existsAlready ? { ...s, name: to } : s);
 
                 set({
-                    orders: updatedOrders,
-                    summaryOrders: updatedSummary,
-                    uniqOrder: [...new Map(updatedOrders.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name) as Order[],
-                    filterKeyword: get().filterKeyword === oldName ? newName : get().filterKeyword
+                    summaryOrders,
+                    paidCustomers,
+                    filterKeyword: get().filterKeyword === from ? to : get().filterKeyword
                 });
-
+                setOrders(set, renamed);
                 get().summarize();
-                get().syncToCloud();
             },
 
             changeColor: (newData: Partial<Order>, name: string) => {
-                const updated = get().orders.map(order =>
+                setOrders(set, get().orders.map(order =>
                     order.name === name ? { ...order, ...newData } : order
-                );
-                set({
-                    orders: updated,
-                    uniqOrder: [...new Map(updated.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name) as Order[]
-                });
+                ));
                 get().summarize();
-                get().syncToCloud();
             },
 
             refreshColor: () => {
@@ -229,104 +192,34 @@ export const useMainStore = create<OrderState>()(
 
             // --- Payment & Summary Actions ---
             onPaidOrder: (checked: boolean, id: string) => {
-                const updatedSummary = get().summaryOrders.map(order =>
-                    order.id === id ? { ...order, isPaid: checked } : order
-                );
-
-                const total = updatedSummary.reduce((acc, obj) => acc + obj.sum, 0);
-                const currentAmount = updatedSummary.filter(el => el.isPaid).reduce((acc, obj) => acc + obj.sum, 0);
-
-                set({
-                    summaryOrders: updatedSummary,
-                    total,
-                    currentAmount
-                });
+                const customer = get().summaryOrders.find(order => order.id === id);
+                if (!customer) return;
+                const others = get().paidCustomers.filter(name => name !== customer.name);
+                set({ paidCustomers: checked ? [...others, customer.name] : others });
+                get().summarize();
             },
 
             summarize: () => {
-                const currentOrders = get().orders;
-                if (currentOrders.length === 0) {
-                    set({ summaryOrders: [], total: 0, currentAmount: 0 });
-                    return;
-                }
-
-                const prevSummary = get().summaryOrders;
-                const groups = new Map<string, Order[]>();
-
-                for (const order of currentOrders) {
-                    const key = `${order.name}-${order.color}`;
-                    let group = groups.get(key);
-                    if (!group) {
-                        group = [];
-                        groups.set(key, group);
-                    }
-                    group.push(order);
-                }
-
-                let total = 0;
-                let currentAmount = 0;
-                const newSummary: SummaryOrder[] = [];
-
-                groups.forEach((group, key) => {
-                    const first = group[0];
-                    if (!first.name) return;
-
-                    const existing = prevSummary.find(s => s.name === first.name && (s as any).color === first.color);
-
-                    let top = 0, tod = 0, bot = 0;
-                    for (const o of group) {
-                        top += (o.top || 0);
-                        tod += (o.tod || 0);
-                        bot += (o.bot || 0);
-                    }
-
-                    const sum = top + tod + bot;
-                    const isPaid = existing ? existing.isPaid : false;
-
-                    total += sum;
-                    if (isPaid) currentAmount += sum;
-
-                    newSummary.push({
-                        id: existing ? existing.id : nanoid(),
-                        name: first.name,
-                        color: first.color,
-                        number: group.map(o => o.number).join(" "),
-                        top,
-                        tod,
-                        bot,
-                        sum,
-                        isPaid
-                    } as any);
-                });
-
-                const finalOrders = currentOrders.map((order, index) => {
-                    const key = `${order.name}-${order.color}`;
-                    const group = groups.get(key)!;
-                    const isLastInGroup = group[group.length - 1] === order;
-
-                    if (isLastInGroup) {
-                        const summary = newSummary.find(s => s.name === order.name && (s as any).color === order.color);
-                        return { ...order, sum: summary?.sum || 0 };
-                    }
-                    return order.sum === 0 ? order : { ...order, sum: 0 };
-                });
-
+                const result = summarizeOrders(get().orders, get().paidCustomers, get().summaryOrders);
                 set({
-                    orders: finalOrders,
-                    summaryOrders: newSummary,
-                    total,
-                    currentAmount
+                    orders: result.orders,
+                    summaryOrders: result.summaryOrders,
+                    paidCustomers: result.paidCustomers,
+                    total: result.total,
+                    currentAmount: result.currentAmount
                 });
             },
 
             // --- Preview Actions ---
             makePreviewOrder: (OrderType: string, timestamp: number, defaultColor: string = "#fefefe") => {
-                const previews = calculatePreviewOrders(get().newOrders, timestamp, defaultColor);
+                const color = customerColor(get().orders, get().newOrders.name) ?? defaultColor;
+                const previews = calculatePreviewOrders(get().newOrders, timestamp, color);
                 set({ previewOrder: previews });
             },
 
             makePreviewOrderForUser: (OrderType: string, timestamp: number, defaultColor: string = "#fefefe") => {
-                const previews = calculatePreviewOrders(get().newOrders, timestamp, defaultColor);
+                const color = customerColor(get().orders, get().newOrders.name) ?? defaultColor;
+                const previews = calculatePreviewOrders(get().newOrders, timestamp, color);
                 set({ previewOrderForUser: previews });
             },
 
@@ -335,7 +228,8 @@ export const useMainStore = create<OrderState>()(
             // --- Staging Actions ---
             stageCurrentOrder: () => {
                 const currentPreview = get().previewOrder;
-                if (currentPreview.length === 0) return;
+                // B1/B2/B3/B7: refuse an order the form shows as invalid
+                if (currentPreview.length === 0 || validateNewOrder(get().newOrders)) return;
 
                 set(state => ({
                     stagedOrders: [...state.stagedOrders, ...currentPreview],
@@ -356,93 +250,50 @@ export const useMainStore = create<OrderState>()(
                 const staged = get().stagedOrders;
                 if (staged.length === 0) return;
 
-                const combined = [...get().orders, ...staged];
-                const consolidated = consolidateOrders(combined);
-                const uniqUsers = [...new Map(consolidated.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name);
-
-                set({
-                    orders: consolidated
-                        .sort((a, b) => a.tm - b.tm)
-                        .sort((a, b) => {
-                            const indexA = uniqUsers.findIndex(el => el.name === a.name);
-                            const indexB = uniqUsers.findIndex(el => el.name === b.name);
-                            return indexA - indexB;
-                        }),
-                    uniqOrder: uniqUsers as Order[],
-                    stagedOrders: [],
-                });
+                setOrders(set, [...get().orders, ...staged]);
+                set({ stagedOrders: [] });
 
                 get().summarize();
-                get().syncToCloud();
             },
-
-            // --- Cloud Actions ---
-            syncToCloud: async () => {
-                if (syncTimer) clearTimeout(syncTimer);
-
-                syncTimer = setTimeout(async () => {
-                    const orders = get().orders;
-                    set({ isSyncing: true });
-                    try {
-                        const result = await saveOrdersToCloud(orders);
-                        if (result.success) {
-                            set({ lastSynced: Date.now() });
-                        }
-                    } finally {
-                        set({ isSyncing: false });
-                        syncTimer = null;
-                    }
-                }, SYNC_DELAY);
-            },
-
-            forceSyncToCloud: async () => {
-                if (syncTimer) {
-                    clearTimeout(syncTimer);
-                    syncTimer = null;
-                }
-                const orders = get().orders;
-                set({ isSyncing: true });
-                try {
-                    const result = await saveOrdersToCloud(orders);
-                    if (result.success) {
-                        set({ lastSynced: Date.now() });
-                    }
-                } finally {
-                    set({ isSyncing: false });
-                }
-            },
-
-            hydrateCloud: async () => {
-                set({ isSyncing: true });
-                try {
-                    const result = await fetchOrdersFromCloud();
-                    if (result.success && result.data) {
-                        const cloudOrders = result.data;
-                        if (cloudOrders.length > 0) {
-                            const consolidated = consolidateOrders(cloudOrders);
-                            const uniqUsers = [...new Map(consolidated.map(item => [`${item.name}-${item.color}`, item])).values()].filter(el => el.name);
-
-                            set({
-                                orders: consolidated
-                                    .sort((a, b) => a.tm - b.tm)
-                                    .sort((a, b) => {
-                                        const indexA = uniqUsers.findIndex(el => el.name === a.name);
-                                        const indexB = uniqUsers.findIndex(el => el.name === b.name);
-                                        return indexA - indexB;
-                                    }),
-                                uniqOrder: uniqUsers as Order[],
-                                lastSynced: Date.now()
-                            });
-                            get().summarize();
-                        }
-                    }
-                } finally {
-                    set({ isSyncing: false, isloaded: true });
-                }
-            }
         }),
         {
             name: "mainStore",
+            version: 1,
+            migrate: (persisted, version) => migrateMainStore(persisted, version) as unknown as OrderState,
+            onRehydrateStorage: () => (state) => state?.summarize(),
+            // Sync flags describe this page session only
+            partialize: ({ isSyncing: _isSyncing, isloaded: _isloaded, ...rest }) => rest,
         }
     )
 );
+
+type SetState = (partial: Partial<OrderState>) => void;
+
+/** Replaces the order list with its normalized form and refreshes the customer list. */
+function setOrders(set: SetState, orders: Order[]) {
+    const normalized = normalizeOrders(orders);
+    set({ orders: normalized, uniqOrder: customersOf(normalized) });
+}
+
+/**
+ * Upgrades state saved in the browser by an older version.
+ * v0 → v1: customers become name-only (one name = one customer), empty names
+ * become "ไม่ระบุชื่อ", NaN amounts become 0, and paid marks move from summary
+ * rows to `paidCustomers` (a merged customer is paid only if every part was).
+ * Totals are recomputed by summarize() after rehydration.
+ */
+export function migrateMainStore(persisted: unknown, version: number): Partial<OrderState> {
+    const state = (persisted ?? {}) as Partial<OrderState>;
+    if (version >= 1) return state;
+    const orders = normalizeOrders(Array.isArray(state.orders) ? state.orders : []);
+    const stagedOrders = Array.isArray(state.stagedOrders) ? state.stagedOrders : [];
+    const summaryOrders = Array.isArray(state.summaryOrders) ? state.summaryOrders : [];
+    return {
+        ...state,
+        orders,
+        uniqOrder: customersOf(orders),
+        stagedOrders,
+        summaryOrders,
+        paidCustomers: mergePaidMarks(summaryOrders.map(s => ({ name: s.name, isPaid: !!s.isPaid }))),
+    };
+}

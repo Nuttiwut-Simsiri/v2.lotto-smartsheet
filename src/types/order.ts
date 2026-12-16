@@ -28,7 +28,9 @@ export type SummaryOrder =  {
     top: number,
     bot: number,
     sum: number,
-    isPaid: boolean
+    isPaid: boolean,
+    /** Display colour of the customer. */
+    color?: string
 }
 
 

@@ -2,7 +2,9 @@ import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 
 export default auth((req) => {
-    const isLoggedIn = !!req.auth
+    // Require a user: when Auth.js has a configuration error, req.auth is an
+    // error object rather than null, and `!!req.auth` let every page through.
+    const isLoggedIn = !!req.auth?.user
     const isOnAuthPage = req.nextUrl.pathname.startsWith("/auth")
     const isApiAuthRoute = req.nextUrl.pathname.startsWith("/api/auth")
 

@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Milestone 2: Data integrity and rounds (approved 2026-12-16)
+
+The owner's decisions: one name = one customer; no 2-digit โต๊ด; fix bugs B1–B9; commission fixed at 20 %; keep a short round history. See `docs/audit/BUSINESS_LOGIC_MAP.md` §0, §8, §9.
+
+**Changed (approved)**
+- Customers are identified by name only (trimmed), on every screen. The same name entered again joins the existing customer, with that customer's colour. Renaming onto an existing name merges the customers; the result is paid only if both were (B5, B9).
+- Entry checks in both modals: name required, number 2 or 3 digits, price above 0, no โต๊ด for 2-digit numbers. The add button is disabled and the reason is shown (B1, B2, B3, B4, B7).
+- An empty draw result never matches (B2).
+- `/summary` computes the prize total itself instead of reading a value stored by `/payment` (B6).
+- Paid marks are stored per customer name and synced (B8).
+- Data saved by the previous version is upgraded on load: same-name customers merged, empty names become "ไม่ระบุชื่อ" and are now counted in totals (B4), `NaN` amounts become 0 (they already counted as 0).
+- "ลบทั้งหมด" is now "เริ่มงวดใหม่": the round is kept in history instead of deleted. Draw results start empty; half-pay lists are kept.
+- Cloud sync rewritten (`src/sync/cloudSync.ts`, `src/actions/cloudActions.ts`): the whole round syncs (orders, paid marks, results, half-pay) plus history; saves carry a revision, and a save made from another device in between is merged instead of overwritten; nothing is saved before a load succeeds; sync runs on every page.
+- Cloud format: new keys `lotto:workspace:<email>` and `lotto:workspace-rev:<email>`. The old `user_orders:<email>` is read when no workspace exists, is copied once to `user_orders_backup_v1:<email>` before the first save, and keeps receiving the current orders so a rollback to the previous version still works.
+
+**Added**
+- `/history` page ("ประวัติ" in the bottom bar): the newest 4 closed rounds with results, totals, commission, prizes, dealer balance and per-customer lines; a round can be reopened while the current round has no orders.
+- Domain modules `orders.ts`, `entry.ts`, `workspace.ts`, `roundReport.ts`, and tests (177 in total), including differential tests against the original store code and random tests of the merge rules.
+
+**Fixed**
+- Security: `src/proxy.ts` let every page through when Auth.js had a configuration error (for example an untrusted host), because the error object made `!!req.auth` true. It now requires `req.auth.user`. Data was not exposed: the server actions check the session separately.
+
+**Removed**
+- `kvActions.ts` (including the unused `deleteOrdersFromCloud`), `CloudHydration`, the delete-all modal, and the unused `HomeClient` component.
+- Stored `rewards` and `allWinOrders` (store version 1).
+
 ### Fixed payout rates (owner decision, 2026-12-16)
 
 **Changed (calculation input, approved)**
@@ -9,7 +35,7 @@
 - Tests in `src/domain/rates.test.ts` pin the values and the prize each one pays.
 
 **Note**
-- The old editable `rewards` value is still stored in each browser but ignored; it will be removed with a store version bump.
+- The old editable `rewards` value was removed from browser storage in Milestone 2.
 
 ### Milestone 1: Safety net (no change to calculations or visible behavior)
 

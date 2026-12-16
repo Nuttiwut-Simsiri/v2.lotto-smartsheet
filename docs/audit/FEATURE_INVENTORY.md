@@ -20,13 +20,14 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 ## F1. Authentication and access control
 * **Behavior:** Google OAuth via NextAuth v5 beta. Only e-mails in a hard-coded whitelist in [src/auth.ts](../../src/auth.ts) may sign in. [src/proxy.ts](../../src/proxy.ts) redirects signed-out users to `/auth/signin` and signed-in users away from `/auth/*`. Sign-out button in the profile chip.
 * **Dependencies:** `next-auth`, env `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET`.
+* **Fixed in Milestone 2:** the proxy treated an Auth.js configuration error as signed in (`!!req.auth` is true for the error object), so pages opened without a session; it now requires `req.auth.user`.
 * **Known problems:** a denied login is redirected to `/auth/error`, which does not exist (404). Whitelist changes need a code deploy. The sign-in page shows decorative security claims ("AES-256-GCM", "Encrypted Node") that do not describe what the app does.
 * **Risk:** Medium (lock-out if broken). **Must stay:** yes.
 
 ## F2. Cloud sync (multi-device)
-* **Behavior:** orders load from Upstash Redis when `/` opens; every change saves the full list after 2 s; a save is attempted on tab close. Sync icon in the profile chip (spinning / cloud / cloud-off).
-* **Dependencies:** `@upstash/redis`, env `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; server actions in `kvActions.ts`.
-* **Known problems:** see [DATA_MODEL_MAP.md](DATA_MODEL_MAP.md) D1–D7 (last write wins, possible overwrite, device-only settings).
+* **Behavior (since Milestone 2):** the current round (orders, paid marks, results, half-pay lists) and round history sync on every page; changes save 2 s after the last edit; a save made on another device in between is merged, not overwritten. Sync icon in the profile chip (spinning / cloud / cloud-off, and "ซิงก์ไม่สำเร็จ" on failure).
+* **Dependencies:** `@upstash/redis`, env `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; server actions in `cloudActions.ts`; client in `src/sync/cloudSync.ts`.
+* **Known problems:** baseline risks D1–D7 are fixed or mitigated, see [DATA_MODEL_MAP.md](DATA_MODEL_MAP.md) §6. The Redis save script still needs one check against Upstash itself.
 * **Risk:** **High**: this is where data can be lost. **Must stay:** yes; reliability should improve.
 
 ## F3. Add orders: main entry modal ("เพิ่ม")
@@ -52,14 +53,14 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Known problems:** fixed `min-width: 600px` forces horizontal scrolling on phones; heading count ignores the active filter; no virtualization (fine at current sizes).
 * **Risk:** Low. **Must stay:** yes (layout may change on mobile).
 
-## F7. Delete all ("ลบทั้งหมด")
-* **Behavior:** confirmation dialog, then clears all orders locally **and in the cloud**. This is how a new round starts.
-* **Known problems:** irreversible; no export/backup first.
-* **Risk:** **High** (data loss). **Must stay:** yes; a safety net is recommended.
+## F7. Start a new round ("เริ่มงวดใหม่", was "ลบทั้งหมด")
+* **Behavior (since Milestone 2):** confirmation dialog, then the current round moves to history and an empty round starts (results empty, half-pay lists kept). History (`/history`, "ประวัติ" in the bottom bar) shows the newest 4 closed rounds with results, totals, commission, prizes, dealer balance and per-customer lines; a round can be reopened while the current round has no orders.
+* **Baseline behavior:** cleared all orders locally and in the cloud, irreversibly.
+* **Risk:** Medium (rounds older than 4 are dropped). **Must stay:** yes.
 
 ## F8. Summary table (`/summary`)
 * **Behavior:** per customer: name, bill button, บน, โต๊ด, ล่าง, รวม, paid checkbox. The paid checkbox updates "ยอดรับปัจจุบัน" and "ค้างชำระ".
-* **Known problems:** `min-width: 780px` table on phones; paid status is local-only (B8); the "อัปเดตล่าสุด" badge shows page render time, not the sync time.
+* **Known problems:** `min-width: 780px` table on phones; paid status was local-only (B8, fixed in Milestone 2); the "อัปเดตล่าสุด" badge shows page render time, not the sync time.
 * **Risk:** Medium. **Must stay:** yes.
 
 ## F9. Bill slip and sharing
@@ -103,12 +104,12 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 
 | Item | Location |
 |---|---|
-| `HomeClient` (an older copy of the home page) | [src/components/layout/HomeClient.tsx](../../src/components/layout/HomeClient.tsx) |
+| ~~`HomeClient` (an older copy of the home page)~~ | removed in Milestone 2 |
 | `addOrder`, `editOrder`, `changeColor`, `setSummaryOrders` store actions | [src/hooks/useMainStore.tsx](../../src/hooks/useMainStore.tsx) |
-| `deleteOrdersFromCloud` | [src/actions/kvActions.ts](../../src/actions/kvActions.ts#L57) |
+| ~~`deleteOrdersFromCloud`~~ | removed in Milestone 2 with `kvActions.ts` |
 | `groupBy` | [src/utils/lotteryUtils.ts](../../src/utils/lotteryUtils.ts#L7) |
 | `useDebounce` | [src/hooks/useDebounce.tsx](../../src/hooks/useDebounce.tsx) |
-| Duplicate `nPermute` | [src/app/payment/page.tsx](../../src/app/payment/page.tsx#L58) |
+| ~~Duplicate `nPermute`~~ | removed in Milestone 1 |
 | `handlePrint` (no button) | [BillDetailsModal.tsx](../../src/components/payment/BillDetailsModal.tsx#L28) |
 | `tailwind.config.ts` (v3 format, ignored by Tailwind v4) | repo root |
 | `src/app/public/*.svg`, `public/*.svg` (template assets) | |

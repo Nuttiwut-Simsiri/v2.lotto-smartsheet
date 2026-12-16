@@ -4,15 +4,13 @@ import { UserProfile } from '@/components/layout/UserProfile';
 import KeypadInput from "@/components/input/KeypadInput";
 import { CustomerSidebar } from '@/components/layout/CustomerSidebar';
 import { OrderTable } from '@/components/common/OrderTable';
-import { DeleteAllModalWrapper } from '@/components/common/DeleteAllModalWrapper';
-import { CloudHydration } from '@/components/common/CloudHydration';
+import { NewRoundButton } from '@/components/common/NewRoundButton';
 
 export default async function Home() {
   const session = await auth();
 
   return (
     <main className="animate-fade-in max-w-7xl mx-auto w-full px-4 pt-12 pb-32">
-      <CloudHydration session={session} />
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
         <div>
@@ -27,7 +25,7 @@ export default async function Home() {
           <div className="h-10 w-[1px] bg-zinc-800 hidden md:block"></div>
 
           <div className="flex items-center gap-3">
-            <DeleteAllModalWrapper />
+            <NewRoundButton />
             <KeypadInput />
           </div>
         </div>

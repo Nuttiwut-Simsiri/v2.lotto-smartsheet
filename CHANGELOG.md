@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Sign-in page as a notebook (owner's request 2026-12-17)
+
+**Changed**
+- The sign-in page is drawn as a spiral notebook lying on a paper desk: grained paper background (warm in the light theme, dark at night), cream ruled page with a red margin and spiral rings, the title under a yellow highlighter, a ticked checklist (บันทึกรายการซื้อ / สรุปยอด / ตรวจรางวัล), a sticker-style Google button, and a pencil on the desk. The paper grain is SVG noise drawn by the browser: no image files, no new library. The Google sign-in, the allow-list note and the theme switch work as before. Checked at 375, 390 and 820 px wide in both themes.
+
 ### Congratulation card: name line fix (approved 2026-12-17)
 
 **Fixed**

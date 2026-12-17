@@ -61,6 +61,19 @@ describe("normalizeOrders", () => {
     normalizeOrders(input);
     expect(input).toEqual(copy);
   });
+
+  it("keeps each customer's numbers in the order they were typed (the bill lists them this way)", () => {
+    const out = normalizeOrders([
+      order({ id: "a", tm: 50, name: "A", number: "99" }),
+      order({ id: "b", tm: 10, name: "A", number: "11" }),
+      order({ id: "c", tm: 30, name: "B", number: "33" }),
+      order({ id: "d", tm: 40, name: "A", number: "44" }),
+      // several numbers saved at once share a time: kept in the order they were added
+      order({ id: "e", tm: 60, name: "A", number: "36" }),
+      order({ id: "f", tm: 60, name: "A", number: "63" }),
+    ]);
+    expect(out.filter((o) => o.name === "A").map((o) => o.number)).toEqual(["11", "44", "99", "36", "63"]);
+  });
 });
 
 describe("summarizeOrders", () => {

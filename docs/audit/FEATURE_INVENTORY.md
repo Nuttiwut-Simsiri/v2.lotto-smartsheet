@@ -77,6 +77,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Known problems:** rows filtered by name only (B5); a "print" handler exists but no button uses it. Recent commits show rendering on iPad has been fragile, so slip markup should change only with device testing.
 * **Since Milestone 6:** the on-screen preview is scaled down to fit narrow screens (`FitToWidth`, owner's choice); the slip markup and the share settings are unchanged. Checked: the image shared from a phone (preview at 0.51×) and from a desktop are identical, 2160 px wide (720 × 3).
 * **Risk:** Medium-high (customer-facing, money). **Must stay:** yes, and the slip's visual design should be treated as frozen unless asked.
+* **Redesigned 2026-12-17 (owner's request, after Milestone 7):** amount to pay and the PromptPay QR (280 px, error correction M) at the top, then the numbers in typing order with a total row. Image size unchanged.
 
 ## F10. Settlement panel (สรุปการเงิน)
 * **Behavior:** total, 20 % commission, amount to pay to / receive from the dealer, received, outstanding, prize total.
@@ -103,6 +104,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 ## F14. Congratulation slip and sharing
 * **Behavior:** red/gold 760 px slip per winner with each winning number, bet label and prize, total; shared as JPEG.
 * **Since Milestone 6:** preview scaled to fit, as F9; the shared image is unchanged (checked, 2280 px wide). Seen while checking, not changed (slip markup is frozen): in the shared image the "(บน) 20" and "(โต๊ด) 20" labels of one number overlap.
+* **Redesigned 2026-12-17 (owner's request):** ivory page with a prize card whose finish follows the total prize (under 1,000 bronze, 1,000–9,999 silver, 10,000–99,999 sand gold, 100,000+ rosewood gold; `congratsTier.ts`), with an engraved SVG pattern and a soft layered shadow; bets shown as separate tags (the overlap above is gone); thanks and an invitation for next round. Image size unchanged.
 * **Risk:** Medium. **Must stay:** yes; treat design as frozen unless asked.
 
 ## F15. Navigation

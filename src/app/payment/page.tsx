@@ -2,6 +2,7 @@
 import Link from "next/link";
 import React, { useMemo, useRef, useState } from "react";
 import { toJpeg } from 'html-to-image';
+import { dataUrlToBlob, downloadBlob } from '@/utils/dataUrl';
 import { CheckCircle2, Percent, Share2, Trophy } from "lucide-react";
 import { useClientStore } from "@/hooks/useClientStore";
 import { useRewardnHPStore } from "@/hooks/useRewardStore";
@@ -12,6 +13,7 @@ import { PAYOUT_RATES } from "@/domain/rates";
 import { halfPayPreview } from "@/domain/halfPay";
 import { hasAnyResult } from "@/domain/results";
 import { CongratulationModal } from "@/components/payment/CongratulationModal";
+import { CONGRATS_PAGE } from "@/components/payment/congratsTier";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -56,7 +58,9 @@ export default function PaymentPage() {
     try {
       const dataUrl = await toJpeg(rewardShareRef.current, {
         cacheBust: true,
-        backgroundColor: '#ae0001',
+        backgroundColor: CONGRATS_PAGE.background,
+        // 95% looks the same and keeps the file small enough to send quickly (100% made 4–5 MB)
+        quality: 0.95,
         pixelRatio: 3,
         canvasWidth: 760,
         style: {
@@ -65,7 +69,7 @@ export default function PaymentPage() {
         }
       });
 
-      const blob = await (await fetch(dataUrl)).blob();
+      const blob = dataUrlToBlob(dataUrl);
       const fileName = `reward-congrats-${selectedUser?.name}-${Date.now()}.jpeg`;
       const file = new File([blob], fileName, { type: 'image/jpeg' });
 
@@ -76,8 +80,7 @@ export default function PaymentPage() {
           text: `ขอแสดงความยินดีกับคุณ ${selectedUser?.name} ที่ถูกรางวัลค่ะ!`
         });
       } else {
-        const link = document.createElement('a');
-        link.download = fileName; link.href = dataUrl; link.click();
+        downloadBlob(blob, fileName);
       }
     } catch (err) {
       console.error('Reward sharing failed', err);

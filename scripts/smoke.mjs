@@ -213,6 +213,20 @@ try {
     check(`${label} home: adds มาลี 456 with the number pad`, added, await evaluate(text("#customers-title")));
     check(`${label} home: no page errors while adding`, problems.length === 0, problems.slice(0, 3).join("; "));
 
+    // customer page: closing a sheet opened from it must leave the page as it was
+    const customerPage = `document.querySelector('dialog[open][aria-label="ลูกค้า มาลี"] h2')?.textContent === "มาลี"`;
+    await tap(q('section[aria-label="ลูกค้า มาลี"] button'));
+    check(`${label} customer: opens มาลี`, await waitFor(customerPage));
+    await tap(button("dialog[open]", "เพิ่ม/ลบเลข"));
+    await waitFor(`document.querySelector('dialog[open][aria-label="แก้ไขรายการของ มาลี"]')`);
+    await tap(button("dialog[open]", "เสร็จสิ้น"));
+    check(`${label} customer: still shows มาลี after "เพิ่ม/ลบเลข" → "เสร็จสิ้น"`, await waitFor(customerPage, 1500), await evaluate(text("dialog[open] h2")));
+    await tap(button("dialog[open]", "ลบรายการทั้งหมดของลูกค้านี้"));
+    await tap(button("dialog[open]", "ยกเลิก"));
+    check(`${label} customer: still shows มาลี after cancelling delete`, await waitFor(customerPage, 1500), await evaluate(text("dialog[open] h2")));
+    await tap(q('dialog[open][aria-label="ลูกค้า มาลี"] button[aria-label="ปิด"]'));
+    check(`${label} customer: closes`, await waitFor(`!document.querySelector("dialog[open]")`, 1500));
+
     // results: รางวัลที่ 1 000101 → 3 ตัวบน 101, 2 ตัวบน 01 → สมชาย wins 10×550 + 10×70
     await go("/payment");
     problems.length = 0;

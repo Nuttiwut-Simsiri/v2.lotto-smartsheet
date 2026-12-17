@@ -36,7 +36,10 @@ export function Sheet({ ref, title, header, footer, size = "md", tall = false, o
             ref={ref}
             aria-label={title}
             className="sheet"
-            onClose={onClose}
+            onClose={(e) => {
+                // React passes a nested sheet's close event up to this one; only our own counts
+                if (e.target === e.currentTarget) onClose?.();
+            }}
             onClick={(e) => {
                 // a click on the dialog element itself (not the panel) is a tap outside
                 if (e.target === e.currentTarget) close(e.currentTarget);

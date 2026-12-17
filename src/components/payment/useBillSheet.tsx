@@ -1,6 +1,7 @@
 "use client"
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toJpeg } from 'html-to-image';
+import { dataUrlToBlob, downloadBlob } from '@/utils/dataUrl';
 import { useMainStore } from "@/hooks/useMainStore";
 import type { SummaryOrder } from "@/types/order";
 import { BillDetailsModal } from "./BillDetailsModal";
@@ -55,7 +56,7 @@ export function useBillSheet(): { openBill: (customer: SummaryOrder) => void; bi
                 }
             });
 
-            const blob = await (await fetch(dataUrl)).blob();
+            const blob = dataUrlToBlob(dataUrl);
             const fileName = `lotto-summary-${selectedUser?.name}-${Date.now()}.jpeg`;
             const file = new File([blob], fileName, { type: 'image/jpeg' });
 
@@ -66,10 +67,7 @@ export function useBillSheet(): { openBill: (customer: SummaryOrder) => void; bi
                     text: `รายการสั่งซื้อลอตเตอรี่ของคุณ ${selectedUser?.name}`
                 });
             } else {
-                const link = document.createElement('a');
-                link.download = fileName;
-                link.href = dataUrl;
-                link.click();
+                downloadBlob(blob, fileName);
             }
         } catch (err) {
             console.error('Sharing failed', err);

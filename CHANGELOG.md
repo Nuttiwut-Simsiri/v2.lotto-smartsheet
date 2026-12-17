@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixes from trying the preview (approved 2026-12-17)
+
+**Fixed**
+- Customer page went blank (only the colour dot and the close button) after closing a sheet opened from it: "เพิ่ม/ลบเลข" → "เสร็จสิ้น", cancelling "ลบรายการทั้งหมด", or closing the bill. React passes a dialog's close event on to the dialog around it, so the customer page took it as its own and forgot the customer while staying open. `Sheet` now reacts only to its own close. Present since Milestone 5; found by the owner on the local preview.
+- Sharing a large image could hang with nothing happening: the bill and the congratulation share turned the picture into a file with `fetch()` on its data URL, which never finished for the ~6 MB congratulation image in Chrome (the bill, ~1 MB, was fine). They now decode it directly, and saving without the share sheet uses a temporary blob link instead of the long data URL (`src/utils/dataUrl.ts`, with tests). The congratulation image is saved at JPEG quality 95% instead of 100%: it looks the same and is about 1.2 MB instead of 4–5 MB.
+
+**Added**
+- Smoke test: opens a customer page, closes "เพิ่ม/ลบเลข" and a cancelled delete inside it, and checks the page still shows the customer (124 checks; the new ones failed before the fix).
+- Test: a customer's numbers stay in the order they were typed (the bill lists them this way; unchanged behavior, now covered).
+
+**Changed** (owner's request 2026-12-17: the slips were frozen until now)
+- Bill slip redesigned for easy reading: customer and date, then the amount to pay with the PromptPay QR beside it (280 px, error correction M instead of H, so the squares are larger and scan more easily; same payment data), then the numbers in the order they were typed with บน / โต๊ด / ล่าง and a total row, then thanks. Without the QR the amount fills the box. Same image size (720 px × 3).
+- Congratulation slip redesigned in an ivory and metal-card style (owner's reference, colours only, no names or logos): a prize card whose finish follows the total prize (under 1,000 bronze, 1,000–9,999 silver, 10,000–99,999 sand gold, 100,000 and up rosewood gold) with "LUCKY" / "CONGRATULATIONS" / "BIG WIN" / "JACKPOT", an engraved rosette pattern on the page and the card, a fine frame with corner gems and a soft shadow under the card, each winning number with its bets as separate tags (fixes the overlapping "(บน) 20 (โต๊ด) 20" seen in Milestone 6) and a "จ่ายครึ่ง" tag, thanks, an invitation to buy again next round. Same image size (760 px × 3). The pattern is drawn with SVG lines and the shadow with see-through layers (box-shadow has broken images on iPad before). Prizes are unchanged (`src/domain/prize.ts`).
+- Both slips still avoid shadows, blur, text-shadow and letter-spacing on Thai text, which broke the image on iPad before.
+
 ### Milestone 7: Performance and final QA (approved 2026-12-17)
 
 The owner's decisions (2026-12-17): a round has up to about 300 orders; the smoke test uses the Chrome already installed (no new package); the live database check may run with the shop's keys, touching only made-up test-address keys. No calculation, stored format or visible feature changed.

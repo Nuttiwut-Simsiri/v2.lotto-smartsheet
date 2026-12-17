@@ -1,6 +1,8 @@
 // Decorations shared by the bill and the congratulation slips. Safe for
 // html-to-image on iPad: plain SVG lines and see-through layers, no box-shadow,
-// blur or filters.
+// blur, filters, SVG <pattern> references or image backgrounds.
+
+import { useLayoutEffect, useRef, useState } from "react";
 
 /** An engraved rosette: ellipses turned around one centre. */
 export function Rosette({ size, color, petals = 36, ratio = 0.42, width = 1 }: { size: number; color: string; petals?: number; ratio?: number; width?: number }) {
@@ -34,7 +36,7 @@ export function Ornament({ color, width = 110 }: { color: string; width?: number
 }
 
 /** A soft shadow made of see-through layers (box-shadow is not used, see above). */
-export function SoftShadow({ radius }: { radius: number }) {
+export function SoftShadow({ radius, color = "rgba(80, 30, 25, 0.05)" }: { radius: number; color?: string }) {
     return (
         <>
             {[1, 2, 3, 4, 5, 6].map((k) => (
@@ -42,37 +44,57 @@ export function SoftShadow({ radius }: { radius: number }) {
                     key={k}
                     aria-hidden
                     className="absolute"
-                    style={{ left: -k * 2, right: -k * 2, top: 6 + k * 2, bottom: -(6 + k * 4), borderRadius: radius + k * 3, backgroundColor: "rgba(80, 30, 25, 0.05)" }}
+                    style={{ left: -k * 2, right: -k * 2, top: 6 + k * 2, bottom: -(6 + k * 4), borderRadius: radius + k * 3, backgroundColor: color }}
                 />
             ))}
         </>
     );
 }
 
+/** Scallop size: each half-disc is 2 × R wide and R tall. */
+const R = 30;
+/** Three arcs per half-disc, from the rim inwards (R, 0.68 R, 0.36 R). */
+const RINGS = [30, 20.4, 10.8];
+const num = (v: number) => +v.toFixed(1);
+
 /**
- * A banknote-style rope: wavy lines, each a little out of step with the next,
- * so they twist around one another (used on the bill; the congratulation slip
- * uses the rosette).
+ * Rows of half-discs with two inner arcs, every other row shifted by half a
+ * disc, like fish scales (bill watermark, owner's choice P3, 2026-12-17).
+ * Drawn as plain arcs rather than an SVG <pattern>, which html-to-image may not
+ * carry over; the layer measures its own height so the arcs cover the slip.
  */
-export function WaveBand({ width, height, color, lines = 12, waves = 3, stroke = 1 }: { width: number; height: number; color: string; lines?: number; waves?: number; stroke?: number }) {
-    const mid = height / 2;
-    const amp = height / 2 - stroke;
-    const paths = Array.from({ length: lines }, (_, k) => {
-        const phase = (2 * Math.PI * k) / lines;
-        let d = "";
-        for (let x = 0; x <= width; x += 4) {
-            const t = (2 * Math.PI * waves * x) / width;
-            // two waves mixed so the rope swells and narrows along its length
-            const y = mid + amp * (0.7 * Math.sin(t + phase) + 0.3 * Math.sin(2 * t - phase));
-            d += `${x === 0 ? "M" : "L"}${x} ${y.toFixed(1)}`;
+export function Scallops({ width, color, opacity }: { width: number; color: string; opacity: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const [height, setHeight] = useState(0);
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const measure = () => setHeight(Math.ceil(el.offsetHeight));
+        measure();
+        const watch = new ResizeObserver(measure);
+        watch.observe(el);
+        return () => watch.disconnect();
+    }, []);
+
+    let d = "";
+    // row k has its base line at y = R * (k + 1); odd rows are shifted by R
+    for (let k = 0; R * k < height; k++) {
+        const y = R * (k + 1);
+        const first = k % 2 ? 0 : R;
+        for (const rr of RINGS) {
+            d += `M${num(first - rr)} ${y}`;
+            for (let cx = first; cx - R < width; cx += 2 * R) {
+                d += `a${rr} ${rr} 0 0 1 ${num(2 * rr)} 0m${num(2 * R - 2 * rr)} 0`;
+            }
         }
-        return d;
-    });
+    }
     return (
-        <svg width={width} height={height} aria-hidden style={{ display: "block" }}>
-            <g fill="none" stroke={color} strokeWidth={stroke}>
-                {paths.map((d, i) => <path key={i} d={d} />)}
-            </g>
-        </svg>
+        <div ref={ref} aria-hidden className="pointer-events-none absolute" style={{ inset: 0 }}>
+            {height > 0 && (
+                <svg width={width} height={height} style={{ display: "block" }}>
+                    <path d={d} fill="none" stroke={color} strokeOpacity={opacity} strokeWidth={1} />
+                </svg>
+            )}
+        </div>
     );
 }

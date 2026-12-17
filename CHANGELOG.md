@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Bill slip in mist grey and jade, with a scallop pattern (owner's request 2026-12-17)
+
+A user found the wave-rope lines behind the bill unattractive, and the owner wanted the bill not to look like the congratulation slip. Owner's pick from screenshots of several palettes and patterns: "T3 + P3".
+
+**Changed**
+- Bill colours: a light mist-grey page, jade green for headings, the amount and the top and bottom bars, a soft gold line around the QR. The card is plain pearl-grey. The congratulation slip keeps its ivory and maroon.
+- Bill pattern: rows of faint half-discs with two inner arcs, every other row shifted, like fish scales, over the whole slip. It replaces the three wave ropes and the rope on the card.
+- The pattern is drawn as plain SVG arcs (no SVG pattern reference or image background), the same kind of drawing as before, so the shared image comes out the same on iPhone/iPad. Checked by pressing the share button on a 2-number and a 25-number bill: the image matches the screen, and the pattern reaches the bottom of the long bill. Amounts, QR and the order of numbers are unchanged.
+
 ### App background as a plaster wall (owner's request 2026-12-17)
 
 Owner's picks from screenshots of several options: light "B + G2", dark "N1" without a pattern.

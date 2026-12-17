@@ -2,12 +2,12 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toJpeg } from 'html-to-image';
 import { dataUrlToBlob, downloadBlob } from '@/utils/dataUrl';
-import { CONGRATS_PAGE } from './congratsTier';
 import { useMainStore } from "@/hooks/useMainStore";
 import { useRoundStore } from "@/hooks/useRoundStore";
 import { pastDebts, type PastDebt } from "@/domain/customers";
 import type { SummaryOrder } from "@/types/order";
 import { BillDetailsModal } from "./BillDetailsModal";
+import { BILL_PAGE } from "./BillSlip";
 
 /**
  * A customer's bill slip and its share action, shared by the summary table and
@@ -55,7 +55,7 @@ export function useBillSheet(): { openBill: (customer: SummaryOrder) => void; bi
         try {
             const dataUrl = await toJpeg(shareRef.current, {
                 cacheBust: true,
-                backgroundColor: CONGRATS_PAGE.background,
+                backgroundColor: BILL_PAGE.background,
                 // 95% looks the same and keeps the file small enough to send quickly
                 quality: 0.95,
                 pixelRatio: 3,

@@ -2,9 +2,8 @@ import { generate } from 'promptparse';
 import { QRCodeSVG } from 'qrcode.react';
 import { useMemo, useState } from 'react';
 import { FitToWidth } from '@/components/ui/FitToWidth';
-import { CONGRATS_PAGE as P } from './congratsTier';
 import { fitAmount } from './fitAmount';
-import { Diamond, Ornament, SoftShadow, WaveBand } from './slipArt';
+import { Diamond, Ornament, Scallops, SoftShadow } from './slipArt';
 import type { PastDebt } from '@/domain/customers';
 import { thaiShortDate } from '@/utils/thaiDate';
 
@@ -17,24 +16,37 @@ interface BillSlipProps {
     debts?: PastDebt[];
 }
 
-// The slip is shared as an image, so its colours are fixed (not the app theme):
-// the same ivory page and maroon as the congratulation slip. Kept safe for
+// The slip is shared as an image, so its colours are fixed (not the app theme).
+// Mist grey with jade green (owner's choice T3, 2026-12-17), so a bill no longer
+// looks like the ivory and maroon congratulation slip. Kept safe for
 // html-to-image on iPad: no box-shadow, blur, text-shadow or letter-spacing on
-// Thai text (each has broken the image before); the pattern is SVG lines and
-// the shadow see-through layers (slipArt.tsx). The watermark is a wave rope,
-// unlike the congratulation slip's rosette; the card is pearl (owner's choice).
-const CARD = {
-    finish: 'linear-gradient(135deg, #fffdf9 0%, #e9e1d6 36%, #fbf7f1 60%, #ddd2c4 100%)',
-    base: '#efe7dc',
-    edge: '#cbbba8',
-    engraving: 'rgba(150, 120, 100, 0.2)',
-    amount: '#6e2027',
-    text: '#3d2523',
-    soft: '#7d6a62',
-    rule: 'rgba(110, 32, 39, 0.16)',
+// Thai text (each has broken the image before); the scallop watermark is plain
+// SVG arcs and the shadow see-through layers (slipArt.tsx).
+export const BILL_PAGE = {
+    background: '#eaedec',
+    gradient: 'radial-gradient(ellipse at 50% 0%, #f9fafa 0%, #edf0ef 45%, #dce1df 100%)',
+    accent: '#1d5a52',
+    ink: '#1f2a28',
+    muted: '#68756f',
+    line: 'rgba(29, 90, 82, 0.18)',
+    bar: 'linear-gradient(90deg, #164640 0%, #246a60 50%, #164640 100%)',
+    barText: '#eef6f4',
+    barGold: '#c3b27f',
 };
-const ROW = { even: 'rgba(255, 255, 255, 0.8)', odd: 'rgba(255, 255, 255, 0.5)', head: 'rgba(110, 32, 39, 0.06)', total: 'rgba(110, 32, 39, 0.08)' };
-const FAINT = '#cdbab0';
+const P = BILL_PAGE;
+const CARD = {
+    finish: 'linear-gradient(135deg, #ffffff 0%, #e4e9e7 36%, #f7f9f8 60%, #d5dcd9 100%)',
+    base: '#ebefed',
+    edge: '#c0c9c5',
+    engraving: 'rgba(98, 115, 109, 0.2)',
+    amount: '#1d5a52',
+    text: '#1f2a28',
+    soft: '#66736d',
+    rule: 'rgba(29, 90, 82, 0.16)',
+    shadow: 'rgba(24, 36, 31, 0.05)',
+};
+const ROW = { even: 'rgba(255, 255, 255, 0.8)', odd: 'rgba(255, 255, 255, 0.5)', head: 'rgba(29, 90, 82, 0.06)', total: 'rgba(29, 90, 82, 0.08)' };
+const FAINT = '#b7c1bd';
 const COLS = 'grid grid-cols-[1.4fr_1fr_1fr_1fr_1.2fr]';
 
 /** Width left for the amount on the card (552 px inside) after "บาท". */
@@ -80,31 +92,23 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
                         style={{ width: '720px', minWidth: '720px', backgroundColor: P.background, backgroundImage: P.gradient, color: P.ink }}
                         className="relative flex-shrink-0 overflow-hidden"
                     >
-                        <div style={{ height: 12, backgroundImage: P.bar, backgroundColor: P.maroon }} />
+                        <div style={{ height: 12, backgroundImage: P.bar, backgroundColor: P.accent }} />
                         <div style={{ height: 2, backgroundColor: P.barGold }} />
 
                         <div className="relative overflow-hidden">
-                            {/* engraved watermarks and a fine frame with corner gems */}
-                            <div className="pointer-events-none absolute" style={{ left: 0, top: 40 }}>
-                                <WaveBand width={720} height={190} color={P.watermark} lines={14} waves={2.5} />
-                            </div>
-                            <div className="pointer-events-none absolute" style={{ left: 0, top: '46%' }}>
-                                <WaveBand width={720} height={220} color={P.watermark} lines={16} waves={2} />
-                            </div>
-                            <div className="pointer-events-none absolute" style={{ left: 0, bottom: 60 }}>
-                                <WaveBand width={720} height={190} color={P.watermark} lines={14} waves={3} />
-                            </div>
+                            {/* scallop watermark and a fine frame with corner gems */}
+                            <Scallops width={720} color={P.accent} opacity={0.12} />
                             <div className="pointer-events-none absolute" style={{ inset: 20, border: `1px solid ${P.line}` }} />
                             {[{ left: 15, top: 15 }, { right: 15, top: 15 }, { left: 15, bottom: 15 }, { right: 15, bottom: 15 }].map((at, i) => (
                                 <div key={i} className="pointer-events-none absolute" style={at}>
-                                    <Diamond color={P.maroon} size={10} />
+                                    <Diamond color={P.accent} size={10} />
                                 </div>
                             ))}
 
                             {/* Header */}
                             <div className="relative flex items-end justify-between gap-6 px-12 pt-12 pb-8">
                                 <div className="min-w-0">
-                                    <p className="text-xl font-bold" style={{ color: P.maroon }}>ใบสรุปยอด</p>
+                                    <p className="text-xl font-bold" style={{ color: P.accent }}>ใบสรุปยอด</p>
                                     <h1 className="mt-1 text-[3.25rem] font-bold leading-tight break-words">
                                         <span className="mr-3 text-3xl font-semibold" style={{ color: P.muted }}>คุณ</span>
                                         {selectedUser?.name}
@@ -118,14 +122,11 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
 
                             {/* Amount to pay on a card, the QR under it */}
                             <div className="relative mx-12">
-                                <SoftShadow radius={28} />
+                                <SoftShadow radius={28} color={CARD.shadow} />
                                 <div
                                     className="relative overflow-hidden rounded-[28px]"
                                     style={{ backgroundImage: CARD.finish, backgroundColor: CARD.base, border: `1px solid ${CARD.edge}` }}
                                 >
-                                    <div className="pointer-events-none absolute" style={{ left: 0, top: 24 }}>
-                                        <WaveBand width={624} height={150} color={CARD.engraving} lines={12} waves={2} />
-                                    </div>
                                     <div className="pointer-events-none absolute rounded-[20px]" style={{ inset: 12, border: `1px solid ${CARD.engraving}` }} />
 
                                     <div className="relative p-9">
@@ -159,7 +160,7 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
                                                         <QRCodeSVG value={qrValue} size={260} level="M" marginSize={2} />
                                                     </div>
                                                     <div className="min-w-0 flex-1 space-y-3">
-                                                        <p className="inline-flex items-center rounded-lg px-3 py-1 text-xl font-bold" style={{ backgroundColor: P.maroon, color: P.barText }}>
+                                                        <p className="inline-flex items-center rounded-lg px-3 py-1 text-xl font-bold" style={{ backgroundColor: P.accent, color: P.barText }}>
                                                             พร้อมเพย์
                                                         </p>
                                                         <p className="text-2xl font-semibold leading-snug" style={{ color: CARD.text }}>สแกนด้วยแอปธนาคาร</p>
@@ -175,7 +176,7 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
                             {/* Numbers, in the order they were typed */}
                             <div className="relative px-12 pt-12">
                                 <div className="flex items-baseline justify-between pb-3">
-                                    <h2 className="text-2xl font-bold" style={{ color: P.maroon }}>รายการที่ซื้อ</h2>
+                                    <h2 className="text-2xl font-bold" style={{ color: P.accent }}>รายการที่ซื้อ</h2>
                                     <p className="text-xl" style={{ color: P.muted }}>{details.length} รายการ</p>
                                 </div>
                                 <div className="overflow-hidden rounded-2xl" style={{ border: `1px solid ${P.line}` }}>
@@ -211,20 +212,20 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
                                         <span className="text-center">{baht(categoryBreakdown.top)}</span>
                                         <span className="text-center">{baht(categoryBreakdown.tod)}</span>
                                         <span className="text-center">{baht(categoryBreakdown.bot)}</span>
-                                        <span className="text-right" style={{ color: P.maroon }}>{baht(thisRound)}</span>
+                                        <span className="text-right" style={{ color: P.accent }}>{baht(thisRound)}</span>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Thanks */}
                             <div className="relative px-12 pt-10 pb-12 text-center">
-                                <p className="text-[1.75rem] font-bold" style={{ color: P.maroon }}>ขอบคุณที่อุดหนุนค่ะ</p>
-                                <div className="mt-5"><Ornament color={P.maroon} width={70} /></div>
+                                <p className="text-[1.75rem] font-bold" style={{ color: P.accent }}>ขอบคุณที่อุดหนุนค่ะ</p>
+                                <div className="mt-5"><Ornament color={P.accent} width={70} /></div>
                             </div>
                         </div>
 
                         {/* Good luck */}
-                        <div style={{ backgroundImage: P.bar, backgroundColor: P.maroon }}>
+                        <div style={{ backgroundImage: P.bar, backgroundColor: P.accent }}>
                             <div style={{ height: 2, backgroundColor: P.barGold }} />
                             <div className="flex items-center justify-center gap-5 px-10 py-5">
                                 <Diamond color={P.barGold} />

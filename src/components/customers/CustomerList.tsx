@@ -1,15 +1,16 @@
 "use client"
 import React, { memo, useId, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Search, Smartphone, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, History, Search, Smartphone, X } from 'lucide-react';
 import { useMainStore } from '@/hooks/useMainStore';
 import { useMounted } from '@/hooks/useMounted';
 import { usePrizeByName } from '@/hooks/usePrizeTotal';
-import { customersWithTotals, matchesCustomer, type Customer } from '@/domain/customers';
+import { useDebtors } from '@/hooks/useDebtors';
+import { customersWithTotals, matchesCustomer, type Customer, type Debtor } from '@/domain/customers';
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cx } from "@/components/ui/cx";
 import { EditOrderSheet } from "@/components/entry/EditOrderSheet";
 import { CustomerSheet } from "./CustomerSheet";
-import { PaidBadge, PrizeBadge } from "./badges";
+import { DebtBadge, PaidBadge, PrizeBadge } from "./badges";
 
 const COLS = "grid grid-cols-[3.5rem_1fr_1fr_1fr_1.25rem] items-center gap-2 sm:grid-cols-[5rem_1fr_1fr_1fr_1.25rem]";
 
@@ -23,6 +24,7 @@ export function CustomerList() {
     const orders = useMainStore((state) => state.orders)
     const paidCustomers = useMainStore((state) => state.paidCustomers)
     const prizeByName = usePrizeByName()
+    const debtors = useDebtors()
     const mounted = useMounted()
 
     const [query, setQuery] = useState("");
@@ -36,6 +38,10 @@ export function CustomerList() {
     );
     const shown = customers.filter((c) => matchesCustomer(c.name, query));
     const allCollapsed = shown.length > 0 && shown.every((c) => collapsed.has(c.name));
+    // Customers who owe for an earlier round but have bought nothing this round
+    const owingOnly = mounted
+        ? [...debtors.values()].filter((d) => !customers.some((c) => c.name === d.name) && matchesCustomer(d.name, query))
+        : [];
 
     const toggle = (name: string) => {
         const next = new Set(collapsed);
@@ -70,7 +76,7 @@ export function CustomerList() {
                         กด &quot;เพิ่ม&quot; ด้านบนเพื่อบันทึกรายการแรก
                     </EmptyState>
                 </div>
-            ) : shown.length === 0 ? (
+            ) : shown.length === 0 && owingOnly.length === 0 ? (
                 <div className="glass-card">
                     <EmptyState icon={Search} title={`ไม่พบลูกค้าที่ชื่อมี “${query.trim()}”`}>
                         ลองพิมพ์ชื่อให้สั้นลง หรือล้างช่องค้นหา
@@ -82,6 +88,7 @@ export function CustomerList() {
                         <CustomerCard
                             key={c.name}
                             customer={c}
+                            debt={debtors.get(c.name)?.total ?? 0}
                             expanded={!collapsed.has(c.name)}
                             onToggle={() => toggle(c.name)}
                             onOpen={() => setSelected(c.name)}
@@ -90,6 +97,8 @@ export function CustomerList() {
                     ))}
                 </div>
             )}
+
+            {owingOnly.length > 0 && <OwingFromEarlier debtors={owingOnly} onOpen={setSelected} />}
 
             <EditOrderSheet orderId={editing} onDone={() => setEditing(null)} />
             <CustomerSheet name={selected} onRenamed={setSelected} onDone={() => setSelected(null)} />
@@ -126,15 +135,46 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
     );
 }
 
+/** Customers who owe for an earlier round but have no orders this round (2026-12-17). */
+function OwingFromEarlier({ debtors, onOpen }: { debtors: Debtor[]; onOpen: (name: string) => void }) {
+    const total = debtors.reduce((s, d) => s + d.total, 0);
+    return (
+        <section aria-labelledby="owing-title" className="glass-card overflow-hidden">
+            <header className="flex items-center gap-2 border-b border-line bg-danger/5 px-4 py-3">
+                <History size={18} aria-hidden className="text-danger" />
+                <h3 id="owing-title" className="min-w-0 flex-1 font-semibold text-ink">ค้างจากงวดก่อน</h3>
+                <span className="shrink-0 text-sm font-semibold text-danger">{debtors.length} คน · {total.toLocaleString()} บาท</span>
+            </header>
+            <ul className="divide-y divide-line">
+                {debtors.map((d) => (
+                    <li key={d.name} style={{ "--customer": d.color } as React.CSSProperties}>
+                        <button type="button" onClick={() => onOpen(d.name)} className="flex min-h-13 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2/60">
+                            <span aria-hidden className="h-3 w-3 shrink-0 rounded-full bg-customer" />
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate font-bold text-customer">{d.name}</span>
+                                <span className="block text-sm text-ink-3">ค้าง {d.rounds.length} งวด · งวดนี้ยังไม่ได้ซื้อ</span>
+                            </span>
+                            <span className="shrink-0 font-bold text-danger">{d.total.toLocaleString()} บาท</span>
+                            <ChevronRight size={18} aria-hidden className="shrink-0 text-ink-3" />
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 interface CustomerCardProps {
     customer: Customer;
+    /** Still owed from earlier rounds (0 if nothing). */
+    debt: number;
     expanded: boolean;
     onToggle: () => void;
     onOpen: () => void;
     onEditOrder: (id: string) => void;
 }
 
-function CustomerCard({ customer: c, expanded, onToggle, onOpen, onEditOrder }: CustomerCardProps) {
+function CustomerCard({ customer: c, debt, expanded, onToggle, onOpen, onEditOrder }: CustomerCardProps) {
     const listId = useId();
     return (
         <section aria-label={`ลูกค้า ${c.name}`} className="glass-card offscreen-skip overflow-hidden" style={{ "--customer": c.color } as React.CSSProperties}>
@@ -150,6 +190,7 @@ function CustomerCard({ customer: c, expanded, onToggle, onOpen, onEditOrder }: 
                         <span>{c.orders.length} เลข</span>
                         <PaidBadge paid={c.isPaid} />
                         {c.prize > 0 && <PrizeBadge amount={c.prize} />}
+                        {debt > 0 && <DebtBadge amount={debt} />}
                     </span>
                 </button>
                 <button

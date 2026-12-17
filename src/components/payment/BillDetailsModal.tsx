@@ -2,6 +2,7 @@ import { BillSlip } from "./BillSlip";
 import { X, Share2, Loader2 } from 'lucide-react';
 import { Sheet, closeSheetOf } from "@/components/ui/Sheet";
 import { Button, IconButton } from "@/components/ui/Button";
+import type { PastDebt } from "@/domain/customers";
 
 interface BillDetailsModalProps {
     modalRef: React.Ref<HTMLDialogElement>;
@@ -11,6 +12,10 @@ interface BillDetailsModalProps {
     isSharing: boolean;
     showQRCode: boolean;
     onShowQRCodeChange: (show: boolean) => void;
+    /** Unpaid earlier rounds of this customer (none: no switch is shown). */
+    debts: PastDebt[];
+    includeDebts: boolean;
+    onIncludeDebtsChange: (include: boolean) => void;
     onShare: () => void;
 }
 
@@ -23,8 +28,12 @@ export const BillDetailsModal = ({
     isSharing,
     showQRCode,
     onShowQRCodeChange,
+    debts,
+    includeDebts,
+    onIncludeDebtsChange,
     onShare
 }: BillDetailsModalProps) => {
+    const owed = debts.reduce((s, d) => s + d.amount, 0);
     return (
         <Sheet
             ref={modalRef}
@@ -39,7 +48,18 @@ export const BillDetailsModal = ({
                 </div>
             }
             footer={
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {owed > 0 && (
+                        <label className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-2 text-ink-2">
+                            <input
+                                type="checkbox"
+                                className="h-5 w-5 accent-[var(--danger-solid)]"
+                                checked={includeDebts}
+                                onChange={(e) => onIncludeDebtsChange(e.target.checked)}
+                            />
+                            <span className="text-sm font-medium">รวมยอดค้างงวดก่อน {owed.toLocaleString()} บาท</span>
+                        </label>
+                    )}
                     <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-ink-2">
                         <input
                             type="checkbox"
@@ -61,6 +81,7 @@ export const BillDetailsModal = ({
                 selectedUser={selectedUser}
                 categoryBreakdown={categoryBreakdown}
                 showQRCode={showQRCode}
+                debts={includeDebts ? debts : []}
             />
         </Sheet>
     );

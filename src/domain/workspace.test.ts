@@ -3,6 +3,7 @@ import {
   isWorkspace,
   MAX_HISTORY,
   mergeWorkspace,
+  setPaidInHistory,
   newRound,
   reopenRound,
   startNewRound,
@@ -200,5 +201,44 @@ describe("merge properties (2,000 random cases each)", () => {
       const merged = mergeWorkspace(base, local, remote);
       expect(money(merged.current.orders)).toBe(money(base.current.orders) + money(addedHere) + money(addedThere));
     }
+  });
+});
+
+describe("setPaidInHistory (paying an old round later, 2026-12-17)", () => {
+  const a = order({ id: "1", name: "A", number: "12", top: 10 });
+  const b = order({ id: "2", name: "B", number: "34", top: 5 });
+  const old = round("old", { closedAt: 5, orders: [a, b], paidCustomers: ["B"] });
+  const older = round("older", { closedAt: 3, orders: [b] });
+
+  it("marks the customer paid only in the rounds given", () => {
+    const next = setPaidInHistory([old, older], ["old"], "A", true);
+    expect(next[0].paidCustomers.sort()).toEqual(["A", "B"]);
+    expect(next[1]).toBe(older);
+  });
+
+  it("can mark it unpaid again", () => {
+    const next = setPaidInHistory([old], ["old"], "B", false);
+    expect(next[0].paidCustomers).toEqual([]);
+  });
+
+  it("leaves rounds alone when nothing changes or the customer did not buy", () => {
+    const next = setPaidInHistory([old, older], ["old", "older"], "B", true);
+    expect(next[0]).toBe(old);
+    expect(next[1].paidCustomers).toEqual(["B"]);
+    expect(setPaidInHistory([older], ["older"], "A", true)[0]).toBe(older);
+  });
+
+  it("does not touch orders or the current round", () => {
+    const next = setPaidInHistory([old], ["old"], "A", true);
+    expect(next[0].orders).toBe(old.orders);
+  });
+
+  it("a paid mark set on one device survives a merge with another device's change", () => {
+    const base = ws(round("cur"), [old]);
+    const local = ws(round("cur"), setPaidInHistory([old], ["old"], "A", true));
+    const remote = ws(round("cur", { orders: [order({ id: "9", name: "C", number: "99", top: 1 })] }), [old]);
+    const merged = mergeWorkspace(base, local, remote);
+    expect(merged.history[0].paidCustomers.sort()).toEqual(["A", "B"]);
+    expect(merged.current.orders.map((o) => o.name)).toEqual(["C"]);
   });
 });

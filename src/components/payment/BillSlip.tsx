@@ -5,12 +5,16 @@ import { FitToWidth } from '@/components/ui/FitToWidth';
 import { CONGRATS_PAGE as P } from './congratsTier';
 import { fitAmount } from './fitAmount';
 import { Diamond, Ornament, SoftShadow, WaveBand } from './slipArt';
+import type { PastDebt } from '@/domain/customers';
+import { thaiShortDate } from '@/utils/thaiDate';
 
 interface BillSlipProps {
     shareRef: React.RefObject<HTMLDivElement | null>;
     selectedUser: any;
     categoryBreakdown: { top: number; tod: number; bot: number };
     showQRCode: boolean;
+    /** Unpaid earlier rounds to add to the amount and the QR (2026-12-17); empty for none. */
+    debts?: PastDebt[];
 }
 
 // The slip is shared as an image, so its colours are fixed (not the app theme):
@@ -39,7 +43,7 @@ const AMOUNT_WIDTH = 440;
 const baht = (n: number) => (n || 0).toLocaleString();
 
 /** A customer's bill (redesigned 2026-12-17: total and QR first, then the numbers in typing order). */
-export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode }: BillSlipProps) => {
+export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode, debts = [] }: BillSlipProps) => {
     // Date and time are captured once, when the slip first mounts (same as before).
     const [{ formattedDate, formattedTime }] = useState(() => {
         const today = new Date();
@@ -49,18 +53,22 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
         };
     });
 
+    // To pay = this round + unpaid earlier rounds (prizes are paid out separately)
+    const thisRound: number = selectedUser?.sum || 0;
+    const toPay = thisRound + debts.reduce((s, d) => s + d.amount, 0);
+
     const qrValue = useMemo(() => {
-        if (!selectedUser?.sum || !showQRCode) return "";
+        if (!toPay || !showQRCode) return "";
         return generate.anyId({
             type: 'MSISDN',
             target: process.env.NEXT_PUBLIC_PROMPTPAY_ID || "",
-            amount: selectedUser?.sum || 0
+            amount: toPay
         });
-    }, [selectedUser?.sum, showQRCode]);
+    }, [toPay, showQRCode]);
 
     const details: any[] = selectedUser?.details ?? [];
     const withQR = showQRCode && !!qrValue;
-    const amount = baht(selectedUser?.sum);
+    const amount = baht(toPay);
 
     return (
         <div className="flex-1 overflow-y-auto custom-scrollbar p-0 bg-slate-100">
@@ -121,12 +129,27 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
                                     <div className="pointer-events-none absolute rounded-[20px]" style={{ inset: 12, border: `1px solid ${CARD.engraving}` }} />
 
                                     <div className="relative p-9">
-                                        <p className="text-2xl" style={{ color: CARD.soft }}>ยอดที่ต้องชำระ</p>
+                                        <p className="text-2xl" style={{ color: CARD.soft }}>{debts.length > 0 ? 'ยอดที่ต้องชำระ รวมยอดค้าง' : 'ยอดที่ต้องชำระ'}</p>
                                         {/* the amount shrinks for long numbers so "บาท" always stays on the card */}
                                         <p className="mt-3 flex items-baseline gap-3 font-bold leading-none" style={{ color: CARD.amount }}>
                                             <span className="tabular-nums" style={{ fontSize: fitAmount(amount, AMOUNT_WIDTH, 88) }}>{amount}</span>
                                             <span className="text-[2rem]">บาท</span>
                                         </p>
+
+                                        {debts.length > 0 && (
+                                            <div className="mt-6 space-y-2 text-2xl">
+                                                <div className="flex items-baseline justify-between gap-6" style={{ color: CARD.text }}>
+                                                    <span>ยอดงวดนี้</span>
+                                                    <span className="shrink-0 font-semibold tabular-nums">{baht(thisRound)} บาท</span>
+                                                </div>
+                                                {debts.map((d) => (
+                                                    <div key={d.roundId} className="flex items-baseline justify-between gap-6" style={{ color: CARD.amount }}>
+                                                        <span>ค้างงวดก่อน (ปิด {thaiShortDate(d.closedAt)})</span>
+                                                        <span className="shrink-0 font-semibold tabular-nums">{baht(d.amount)} บาท</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
 
                                         {withQR && (
                                             <>
@@ -188,7 +211,7 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
                                         <span className="text-center">{baht(categoryBreakdown.top)}</span>
                                         <span className="text-center">{baht(categoryBreakdown.tod)}</span>
                                         <span className="text-center">{baht(categoryBreakdown.bot)}</span>
-                                        <span className="text-right" style={{ color: P.maroon }}>{amount}</span>
+                                        <span className="text-right" style={{ color: P.maroon }}>{baht(thisRound)}</span>
                                     </div>
                                 </div>
                             </div>

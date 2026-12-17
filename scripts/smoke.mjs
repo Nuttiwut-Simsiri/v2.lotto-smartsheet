@@ -64,13 +64,19 @@ const closedRound = {
   orders: [o("h1", 1, "สมชาย", "hsl(200, 70%, 60%)", "77", 40, 0, 40)],
   paidCustomers: ["สมชาย"], results: { ...emptyResults, top2digit: "77" }, halfPay: { threeDigit: "", twoDigit: "" },
 };
+// An older round still unpaid (2026-12-17): มาลี owes 60, ป้าแดง (no orders this round) owes 30
+const unpaidRound = {
+  id: "older", startedAt: Date.UTC(2026, 10, 2), closedAt: Date.UTC(2026, 10, 16),
+  orders: [o("u1", 1, "มาลี", "hsl(330, 70%, 65%)", "12", 30, 0, 30), o("u2", 2, "ป้าแดง", "hsl(40, 80%, 60%)", "34", 0, 0, 30)],
+  paidCustomers: [], results: { ...emptyResults }, halfPay: { threeDigit: "", twoDigit: "" },
+};
 const seed = {
   mainStore: { version: 1, state: { orders, paidCustomers: [], filterKeyword: "ทั้งหมด", stagedOrders: [], summaryOrders: [],
     newOrders: { id: "n", tm: 1, name: "", number: "", price: 10, setType: "บน", color: "hsl(200, 70%, 60%)" } } },
   "Reward&HPNumbers": { version: 1, state: {
     HPNumbers: { threeDigit: ["3 บน เต็ง โต๊ด", "", "/"], twoDigit: ["2 บน-ล่าง", "", "/"] },
     firstPrize: "", topTwoDigit: "", botTwoDigit: "", topThreeDigit: "", botThreeDigit1: "", botThreeDigit2: "" } },
-  rounds: { version: 1, state: { roundId: "cur", startedAt: Date.UTC(2026, 11, 2), history: [closedRound], base: null, rev: 0 } },
+  rounds: { version: 1, state: { roundId: "cur", startedAt: Date.UTC(2026, 11, 2), history: [closedRound, unpaidRound], base: null, rev: 0 } },
 };
 
 // ---------- Chrome ----------
@@ -168,6 +174,14 @@ async function pageChecks(label, path, heading) {
   check(`${label} ${path}: no page errors`, problems.length === 0, problems.slice(0, 3).join("; "));
 }
 
+/** With SHOTS set: a screenshot of the screen as it is now. */
+async function shot(name) {
+  if (!SHOTS) return;
+  await sleep(300);
+  const img = await send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(img.data, "base64"));
+}
+
 const VIEWPORTS = {
   phone: { width: 390, height: 844, deviceScaleFactor: 3, mobile: true },
   "ipad-portrait": { width: 820, height: 1180, deviceScaleFactor: 2, mobile: true },
@@ -227,6 +241,39 @@ try {
     await tap(q('dialog[open][aria-label="ลูกค้า มาลี"] button[aria-label="ปิด"]'));
     check(`${label} customer: closes`, await waitFor(`!document.querySelector("dialog[open]")`, 1500));
 
+    // unpaid earlier rounds (2026-12-17)
+    problems.length = 0;
+    const maleeHead = text('section[aria-label="ลูกค้า มาลี"] header');
+    check(`${label} debts: มาลี's card shows ค้างงวดก่อน 60`, await waitFor(`${maleeHead}.includes("ค้างงวดก่อน 60")`), await evaluate(maleeHead));
+    const owing = text('section[aria-labelledby="owing-title"]');
+    check(`${label} debts: ป้าแดง (no orders this round) listed as owing 30 บาท`, await waitFor(`${owing}.includes("ป้าแดง") && ${owing}.includes("30 บาท")`), await evaluate(owing));
+    await evaluate(`document.querySelector("#owing-title")?.scrollIntoView({ block: "center" })`);
+    await shot(`${label}-debts-home`);
+
+    await tap(q('section[aria-label="ลูกค้า มาลี"] button'));
+    await waitFor(customerPage);
+    await shot(`${label}-debts-customer`);
+    await tap(button("dialog[open]", "ดูบิล"));
+    const bill = text('dialog[open][aria-label="บิลของ มาลี"]');
+    check(`${label} debts: bill adds the 60 owed (50 + 60 = 110)`, await waitFor(`${bill}.includes("รวมยอดค้าง") && /110\\s*บาท/.test(${bill}) && ${bill}.includes("ค้างงวดก่อน (ปิด")`, 8000), await evaluate(bill));
+    await shot(`${label}-debts-bill`);
+    await tap(`[...document.querySelectorAll('dialog[open][aria-label="บิลของ มาลี"] label')].filter((l) => l.textContent.includes("รวมยอดค้างงวดก่อน"))`);
+    check(`${label} debts: bill without the old balance is 50`, await waitFor(`!${bill}.includes("ค้างงวดก่อน (ปิด") && /ยอดที่ต้องชำระ\\s*50\\s*บาท/.test(${bill})`), await evaluate(bill));
+    await tap(q('dialog[open][aria-label="บิลของ มาลี"] button[aria-label="ปิด"]'));
+    await waitFor(`!document.querySelector('dialog[open][aria-label="บิลของ มาลี"]')`, 1500);
+    await tap(q('dialog[open][aria-label="ลูกค้า มาลี"] button[aria-label="ปิด"]'));
+    await waitFor(`!document.querySelector("dialog[open]")`, 1500);
+
+    await tap(`[...document.querySelectorAll('section[aria-labelledby="owing-title"] button')].filter((b) => b.textContent.includes("ป้าแดง"))`);
+    const dangPage = 'dialog[open][aria-label="ลูกค้า ป้าแดง"]';
+    check(`${label} debts: ป้าแดง's page opens with no orders this round`, await waitFor(`${text(dangPage)}.includes("ไม่มีรายการในงวดนี้")`), await evaluate(text(dangPage)));
+    await shot(`${label}-debts-owing-page`);
+    await tap(q(`${dangPage} button[role="switch"]`));
+    check(`${label} debts: old round ticked paid on ป้าแดง's page`, await waitFor(`document.querySelector('${dangPage} button[role="switch"]')?.getAttribute("aria-checked") === "true"`));
+    await tap(q(`${dangPage} button[aria-label="ปิด"]`));
+    check(`${label} debts: ป้าแดง no longer listed as owing`, await waitFor(`!document.querySelector("#owing-title")`, 2000));
+    check(`${label} debts: no page errors`, problems.length === 0, problems.slice(0, 3).join("; "));
+
     // results: รางวัลที่ 1 000101 → 3 ตัวบน 101, 2 ตัวบน 01 → สมชาย wins 10×550 + 10×70
     await go("/payment");
     problems.length = 0;
@@ -238,12 +285,18 @@ try {
     check(`${label} payment: total prize 6,200 (101 บน 10 × 550 + 01 บน 10 × 70)`, total === "6,200", total);
     check(`${label} payment: no page errors while entering results`, problems.length === 0, problems.slice(0, 3).join("; "));
 
-    // summary: mark มาลี paid
+    // summary: mark มาลี paid; she still owes 60 from before, so the app asks (2026-12-17)
     await go("/summary");
     await waitFor(`document.querySelector('[aria-label="มาลี จ่ายเงินแล้ว"]')`);
     await tap(q('[aria-label="มาลี จ่ายเงินแล้ว"]'));
+    const prompt = text('dialog[open][aria-label="รับเงินยอดค้างงวดก่อนด้วยไหม?"]');
+    check(`${label} summary: asks about มาลี's 60 บาท from before`, await waitFor(`${prompt}.includes("60 บาท")`), await evaluate(prompt));
+    await shot(`${label}-debts-prompt`);
+    await tap(button("dialog[open]", "รับครบ รวมยอดค้างด้วย"));
     const paid = await waitFor(`document.querySelector("main")?.textContent.includes("จ่ายแล้ว 1/3 คน")`);
     check(`${label} summary: paid switch counts มาลี (1/3)`, paid);
+    await go("/");
+    check(`${label} debts: paying in full clears มาลี's old balance`, await waitFor(`document.querySelector('section[aria-label="ลูกค้า มาลี"]') && !${maleeHead}.includes("ค้างงวดก่อน")`), await evaluate(maleeHead));
   }
 } catch (err) {
   check("smoke test ran to the end", false, err.message);

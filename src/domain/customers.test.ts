@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerHistory, customersWithTotals, matchesCustomer } from "./customers";
+import { customerHistory, customersWithTotals, debtorsOf, matchesCustomer, pastDebts } from "./customers";
 import { newRound, type Round } from "./workspace";
 import type { Order } from "@/types/order";
 
@@ -80,5 +80,55 @@ describe("customerHistory", () => {
   it("is empty for a customer with no past rounds", () => {
     expect(customerHistory([], "A")).toEqual([]);
     expect(customerHistory([round("r", 1, [order({ name: "B", top: 1 })])], "A")).toEqual([]);
+  });
+});
+
+describe("unpaid past rounds (2026-12-17)", () => {
+  // Draw results that make สมชาย's 3 บน "123" win, to show prizes are not deducted.
+  const results = { firstPrize: "456123", top3digit: "123", top2digit: "23", bot2digit: "45", bot3digit1: "", bot3digit2: "" };
+  const r1: Round = {
+    ...newRound("r1", 100), closedAt: 200, results,
+    orders: [
+      order({ id: "1", name: "สมชาย", color: "x", number: "123", top: 20, tod: 10 }),
+      order({ id: "2", name: "มาลี", color: "y", number: "45", bot: 50 }),
+      order({ id: "3", name: "ป้าแดง", color: "z", number: "67", top: 30 }),
+    ],
+    paidCustomers: ["มาลี"],
+  };
+  const r2: Round = {
+    ...newRound("r2", 10), closedAt: 20,
+    orders: [order({ id: "4", name: "สมชาย", color: "x", number: "99", top: 40 }), order({ id: "5", name: "มาลี", color: "y", number: "11", bot: 0 })],
+    paidCustomers: [],
+  };
+  const history = [r1, r2]; // newest first, as stored
+
+  it("lists a customer's unpaid rounds, newest first, purchase total only", () => {
+    expect(pastDebts(history, "สมชาย")).toEqual([
+      { roundId: "r1", startedAt: 100, closedAt: 200, amount: 30 },
+      { roundId: "r2", startedAt: 10, closedAt: 20, amount: 40 },
+    ]);
+  });
+
+  it("the prize in the same round is not deducted (owner's decision)", () => {
+    const line = customerHistory(history, "สมชาย")[0];
+    expect(line.prize).toBeGreaterThan(0);
+    expect(pastDebts(history, "สมชาย")[0].amount).toBe(30);
+  });
+
+  it("paid rounds and rounds with nothing to pay are not debts", () => {
+    expect(pastDebts(history, "มาลี")).toEqual([]);
+    expect(pastDebts(history, "ไม่มีชื่อ")).toEqual([]);
+  });
+
+  it("finds every customer who owes, with totals", () => {
+    const d = debtorsOf(history);
+    expect([...d.keys()]).toEqual(["สมชาย", "ป้าแดง"]);
+    expect(d.get("สมชาย")).toMatchObject({ color: "x", total: 70 });
+    expect(d.get("สมชาย")!.rounds.map((r) => r.roundId)).toEqual(["r1", "r2"]);
+    expect(d.get("ป้าแดง")).toMatchObject({ total: 30 });
+  });
+
+  it("is empty with no history", () => {
+    expect(debtorsOf([]).size).toBe(0);
   });
 });

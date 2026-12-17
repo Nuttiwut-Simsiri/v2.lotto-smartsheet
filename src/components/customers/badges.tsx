@@ -1,4 +1,4 @@
-import { Check, Clock, Trophy } from "lucide-react";
+import { Check, Clock, History, Trophy } from "lucide-react";
 
 const BADGE = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap";
 
@@ -14,4 +14,9 @@ export function PaidBadge({ paid }: { paid: boolean }) {
 /** Prize won with the results entered so far. */
 export function PrizeBadge({ amount }: { amount: number }) {
     return <span className={`${BADGE} bg-info/10 text-info`}><Trophy size={12} strokeWidth={2.5} aria-hidden />ถูก {amount.toLocaleString()} บาท</span>;
+}
+
+/** Still owed from earlier rounds (owner's request 2026-12-17). */
+export function DebtBadge({ amount }: { amount: number }) {
+    return <span className={`${BADGE} bg-danger/10 text-danger`}><History size={12} strokeWidth={2.5} aria-hidden />ค้างงวดก่อน {amount.toLocaleString()}</span>;
 }

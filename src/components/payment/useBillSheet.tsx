@@ -4,6 +4,8 @@ import { toJpeg } from 'html-to-image';
 import { dataUrlToBlob, downloadBlob } from '@/utils/dataUrl';
 import { CONGRATS_PAGE } from './congratsTier';
 import { useMainStore } from "@/hooks/useMainStore";
+import { useRoundStore } from "@/hooks/useRoundStore";
+import { pastDebts, type PastDebt } from "@/domain/customers";
 import type { SummaryOrder } from "@/types/order";
 import { BillDetailsModal } from "./BillDetailsModal";
 
@@ -18,6 +20,9 @@ export function useBillSheet(): { openBill: (customer: SummaryOrder) => void; bi
     const [selectedUser, setSelectedUser] = useState<any>(null);
     const [isSharing, setIsSharing] = useState(false);
     const [showQRCode, setShowQRCode] = useState(true);
+    // Unpaid earlier rounds go on the bill and into the QR amount (owner's choice 2026-12-17); can be left off per bill
+    const [debts, setDebts] = useState<PastDebt[]>([]);
+    const [includeDebts, setIncludeDebts] = useState(true);
     const modalRef = useRef<HTMLDialogElement>(null);
     const shareRef = useRef<HTMLDivElement>(null);
 
@@ -34,6 +39,8 @@ export function useBillSheet(): { openBill: (customer: SummaryOrder) => void; bi
     const openBill = (userSummary: SummaryOrder) => {
         const userDetails = orders.filter((o) => o.name === userSummary.name);
         setSelectedUser({ ...userSummary, details: userDetails });
+        setDebts(pastDebts(useRoundStore.getState().history, userSummary.name));
+        setIncludeDebts(true);
         modalRef.current?.showModal();
     }
 
@@ -89,6 +96,9 @@ export function useBillSheet(): { openBill: (customer: SummaryOrder) => void; bi
             isSharing={isSharing}
             showQRCode={showQRCode}
             onShowQRCodeChange={setShowQRCode}
+            debts={debts}
+            includeDebts={includeDebts}
+            onIncludeDebtsChange={setIncludeDebts}
             onShare={handleShare}
         />
     );

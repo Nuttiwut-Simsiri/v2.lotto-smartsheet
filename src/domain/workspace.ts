@@ -97,6 +97,22 @@ export function reopenRound(ws: Workspace, id: string): Workspace | null {
   return { schema: WORKSPACE_SCHEMA, current: reopened, history: ws.history.filter((r) => r.id !== id) };
 }
 
+/**
+ * Marks a customer as paid (or not) in closed rounds, for a customer who pays
+ * an old round later (owner's request 2026-12-17). Returns a new history;
+ * changed rounds are new objects (screens cache reports by round object).
+ * Rounds the customer did not buy in are left alone.
+ */
+export function setPaidInHistory(history: readonly Round[], roundIds: readonly string[], name: string, paid: boolean): Round[] {
+  const ids = new Set(roundIds);
+  return history.map((round) => {
+    if (!ids.has(round.id) || !round.orders.some((o) => o.name === name)) return round;
+    if (round.paidCustomers.includes(name) === paid) return round;
+    const others = round.paidCustomers.filter((n) => n !== name);
+    return { ...round, paidCustomers: paid ? [...others, name] : others };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Checking data that comes from the cloud or from a client
 // ---------------------------------------------------------------------------

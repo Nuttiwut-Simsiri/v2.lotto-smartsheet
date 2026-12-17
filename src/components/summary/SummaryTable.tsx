@@ -4,13 +4,21 @@ import { SummaryTableRow } from "./SummaryTableRow";
 import { SummaryCard } from "./SummaryCard";
 import type { SummaryOrder } from "@/types/order";
 import { useBillSheet } from "../payment/useBillSheet";
+import { usePaidPrompt } from "../customers/usePaidPrompt";
 
 export default function SummaryTable({ headers }: { headers: string[] }) {
     const summaryOrders = useClientStore(useMainStore, (state: any) => state.summaryOrders)
-    const onPaidOrder = useMainStore((state) => state.onPaidOrder)
+    const markPaid = useMainStore((state) => state.onPaidOrder)
     const { openBill, billSheet } = useBillSheet()
+    const { askPaid, paidPrompt } = usePaidPrompt()
 
     const rows: SummaryOrder[] = (summaryOrders ?? []).filter((el: SummaryOrder) => el.name)
+    // Ticking paid asks about earlier unpaid rounds first, as on the customer page (2026-12-17)
+    const onPaidOrder = (checked: boolean, id: string) => {
+        const name = rows.find((el) => el.id === id)?.name
+        if (name) askPaid(name, checked, () => markPaid(checked, id))
+        else markPaid(checked, id)
+    }
 
     return (
         <div className="w-full">
@@ -47,6 +55,7 @@ export default function SummaryTable({ headers }: { headers: string[] }) {
 
             {/* Numbers Detail Modal */}
             {billSheet}
+            {paidPrompt}
         </div>
     )
 }

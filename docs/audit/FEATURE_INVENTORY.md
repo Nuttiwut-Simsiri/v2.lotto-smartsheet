@@ -45,6 +45,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Dependencies:** `uniqOrder`, `filterKeyword`, `updateCustomerName`.
 * **Known problems:** the filter uses name only (B5); duplicate names produce duplicate React keys in the dropdown; no search box; no customer totals on the card.
 * **Since Milestone 5** (owner's choice 2026-12-17: one list): the sidebar and the order list are merged into one customer list (`src/components/customers/CustomerList.tsx`). A search box (part of a name, case and extra spaces ignored) replaces the dropdown filter. Each card shows the name, number of entries, total, a "จ่ายแล้ว" / "ค้างจ่าย" badge and, once results are entered, "ถูก x บาท"; its numbers are listed underneath (tap to edit, as in F6) and can be hidden per card or all at once. Tapping the name opens the customer page (`CustomerSheet.tsx`): this round's totals and prize, the paid switch (same mark as the summary page's checkbox), "ดูบิล" (the same slip as on the summary page), "เพิ่ม/ลบเลข" (F5), rename (with a warning when the new name already exists, because the two customers are merged), the customer's lines in past rounds (up to 4), and "ลบรายการทั้งหมดของลูกค้านี้" with a confirmation and an 8-second "เลิกทำ". `filterKeyword` is still stored but no longer shown.
+* **Unpaid earlier rounds (2026-12-17, owner's request):** a card shows "ค้างงวดก่อน x" when the customer has a closed round not marked paid (purchase total; prizes are not deducted). Customers who owe but have no orders this round are listed under "ค้างจากงวดก่อน" below the list; tapping one opens their page. On the customer page each past round's paid mark can be switched, and marking this round paid asks whether the old rounds were paid too ("รับครบ รวมยอดค้างด้วย" / "เฉพาะงวดนี้").
 * **Risk:** Medium. **Must stay:** yes.
 
 ## F5. Per-customer order management ("แก้ไข" modal)
@@ -63,12 +64,14 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 ## F7. Start a new round ("เริ่มงวดใหม่", was "ลบทั้งหมด")
 * **Behavior (since Milestone 2):** confirmation dialog, then the current round moves to history and an empty round starts (results empty, half-pay lists kept). History (`/history`, "ประวัติ" in the navigation) shows the newest 4 closed rounds with results, totals, commission, prizes, dealer balance and per-customer lines; a round can be reopened while the current round has no orders.
 * **Baseline behavior:** cleared all orders locally and in the cloud, irreversibly.
+* **Since 2026-12-17:** the paid marks of closed rounds can be changed from the customer page (the round itself stays read-only); the change syncs like any other and the history page's ค้างชำระ follows it.
 * **Risk:** Medium (rounds older than 4 are dropped). **Must stay:** yes.
 
 ## F8. Summary table (`/summary`)
 * **Behavior:** per customer: name, bill button, บน, โต๊ด, ล่าง, รวม, paid checkbox. The paid checkbox updates "ยอดรับปัจจุบัน" and "ค้างชำระ".
 * **Known problems:** `min-width: 780px` table on phones; paid status was local-only (B8, fixed in Milestone 2); the "อัปเดตล่าสุด" badge shows page render time, not the sync time.
 * **Since Milestone 6:** on phones one card per customer (total, บน/โต๊ด/ล่าง, "บิล", "จ่ายแล้ว" checkbox); from `sm` up the table, no longer wider than the screen; the heading shows "จ่ายแล้ว x/y คน".
+* **Since 2026-12-17:** ticking "จ่ายแล้ว" for a customer who owes for an earlier round asks the same question as the customer page.
 * **Risk:** Medium. **Must stay:** yes.
 
 ## F9. Bill slip and sharing
@@ -76,6 +79,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Dependencies:** `html-to-image`, `qrcode.react`, `promptparse`, env `NEXT_PUBLIC_PROMPTPAY_ID`.
 * **Known problems:** rows filtered by name only (B5); a "print" handler exists but no button uses it. Recent commits show rendering on iPad has been fragile, so slip markup should change only with device testing.
 * **Since Milestone 6:** the on-screen preview is scaled down to fit narrow screens (`FitToWidth`, owner's choice); the slip markup and the share settings are unchanged. Checked: the image shared from a phone (preview at 0.51×) and from a desktop are identical, 2160 px wide (720 × 3).
+* **Unpaid earlier rounds (2026-12-17, owner's choice):** the amount to pay and the QR include the customer's unpaid closed rounds, with lines "ยอดงวดนี้" and "ค้างงวดก่อน (ปิด …)" on the card; the table total stays this round's. A switch "รวมยอดค้างงวดก่อน x บาท" (on by default, shown only when something is owed) leaves them off.
 * **Risk:** Medium-high (customer-facing, money). **Must stay:** yes, and the slip's visual design should be treated as frozen unless asked.
 * **Redesigned 2026-12-17 (owner's request, after Milestone 7):** amount to pay and the PromptPay QR (280 px, error correction M) at the top, then the numbers in typing order with a total row. Image size unchanged. Restyled the same day: ivory page with a wave-rope watermark, pearl card with the amount (shrinks for long amounts) and the QR under it.
 

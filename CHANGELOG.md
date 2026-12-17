@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Unpaid earlier rounds: reminders, paying later, on the bill (owner's request 2026-12-17)
+
+Owner's choices: the amount owed for a round is its purchase total when not marked paid (prizes are not deducted, they are paid out separately); the bill and its QR include it; marking this round paid asks about the old rounds; customers who only owe from before are listed on the home page. Only the 4 rounds kept in history can be counted.
+
+**Added**
+- Home: a "ค้างงวดก่อน x" badge on the customer's card, and a "ค้างจากงวดก่อน" box for customers who owe but bought nothing this round (tap for their page).
+- Customer page: a note with the amount owed; each past round's "จ่ายแล้ว" / "ค้างจ่าย" can be tapped to change it (before, history was view-only). A customer with no orders this round still gets a page with their past rounds.
+- Marking a customer paid for this round, on the customer page or the summary page, asks "รับเงินยอดค้างงวดก่อนด้วยไหม?" when they owe: "รับครบ รวมยอดค้างด้วย" also marks the old rounds paid, "เฉพาะงวดนี้" only this round, closing changes nothing.
+- Bill: "ยอดที่ต้องชำระ รวมยอดค้าง" with lines for this round and each unpaid round; the QR amount is the full total. A switch leaves the old rounds off. The numbers table and its total stay this round's.
+- `src/domain/customers.ts` `pastDebts`, `debtorsOf`; `src/domain/workspace.ts` `setPaidInHistory`; tests, including a two-device merge of a paid mark on an old round. Smoke test: 40 new checks (badge, box, bill 50 + 60 = 110 and without, paying an old round, the question on the summary page).
+
+**Unchanged:** this round's totals, settlement, prizes and payout rates; the cloud data format (paid marks of old rounds were already stored and merged).
+
 ### Sign-in page as a notebook (owner's request 2026-12-17)
 
 **Changed**

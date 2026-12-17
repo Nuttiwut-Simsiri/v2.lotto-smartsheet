@@ -104,3 +104,53 @@ export function customerHistory(history: readonly Round[], name: string): Custom
   }
   return lines;
 }
+
+// ---------------------------------------------------------------------------
+// Unpaid past rounds (owner's request 2026-12-17)
+//
+// What a customer still owes from a closed round is that round's purchase
+// total when the round is not marked paid for them. Prizes are NOT deducted:
+// they are paid out separately, as the shop does now (owner's decision).
+// Only the rounds kept in history (MAX_HISTORY) can be counted.
+// ---------------------------------------------------------------------------
+
+export interface PastDebt {
+  roundId: string;
+  startedAt: number;
+  closedAt?: number;
+  amount: number;
+}
+
+export interface Debtor {
+  name: string;
+  color: string;
+  /** Sum of the unpaid rounds. */
+  total: number;
+  /** Unpaid rounds, newest first. */
+  rounds: PastDebt[];
+}
+
+/** One customer's unpaid closed rounds, newest first. */
+export function pastDebts(history: readonly Round[], name: string): PastDebt[] {
+  return customerHistory(history, name)
+    .filter((r) => !r.isPaid && r.sum > 0)
+    .map((r) => ({ roundId: r.roundId, startedAt: r.startedAt, closedAt: r.closedAt, amount: r.sum }));
+}
+
+/** Every customer with an unpaid closed round, by name, newest debt first. */
+export function debtorsOf(history: readonly Round[]): Map<string, Debtor> {
+  const debtors = new Map<string, Debtor>();
+  for (const round of history) {
+    for (const line of customersOfRound(round).lines.values()) {
+      if (line.isPaid || !(line.sum > 0)) continue;
+      let d = debtors.get(line.name);
+      if (!d) {
+        d = { name: line.name, color: line.color ?? "", total: 0, rounds: [] };
+        debtors.set(line.name, d);
+      }
+      d.total += line.sum;
+      d.rounds.push({ roundId: round.id, startedAt: round.startedAt, closedAt: round.closedAt, amount: line.sum });
+    }
+  }
+  return debtors;
+}

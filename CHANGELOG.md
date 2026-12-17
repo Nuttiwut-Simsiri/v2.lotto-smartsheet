@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### App background as a plaster wall (owner's request 2026-12-17)
+
+Owner's picks from screenshots of several options: light "B + G2", dark "N1" without a pattern.
+
+**Changed**
+- Light theme: a matte silver-white plaster wall, lit from the top left and shaded towards the bottom right, with a faint pattern of overlapping circles (petals) that fades out under the light. Cards, inputs and lines are neutral near-white instead of cream, so they sit on the grey wall; text colours are unchanged. The phone's browser bar colour follows the new wall.
+- Dark theme: the same blue night colours on a dark plaster wall with a faint blue light at the top left; the blue/purple glow at the top is gone.
+- The wall is one layer fixed behind the page, so the light and shadow stay put while scrolling (also on iPhone/iPad, where fixed page backgrounds are not supported). Plaster and circles are SVG drawn by the browser: no image files, no new library. The sign-in page keeps its own paper desk.
+
 ### Unpaid earlier rounds: reminders, paying later, on the bill (owner's request 2026-12-17)
 
 Owner's choices: the amount owed for a round is its purchase total when not marked paid (prizes are not deducted, they are paid out separately); the bill and its QR include it; marking this round paid asks about the old rounds; customers who only owe from before are listed on the home page. Only the 4 rounds kept in history can be counted.

@@ -4,7 +4,7 @@
 export type Theme = "dark" | "light";
 export const THEME_KEY = "theme";
 /** Browser toolbar colour per theme (same as --canvas in globals.css). */
-export const THEME_COLOR: Record<Theme, string> = { dark: "#0c0c0e", light: "#f2ead8" };
+export const THEME_COLOR: Record<Theme, string> = { dark: "#0c0c0e", light: "#e2e1dd" };
 
 /**
  * Runs in <head> before the first paint, so the page never flashes the wrong

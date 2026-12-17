@@ -87,8 +87,9 @@ export const CongratulationSlip = ({ selectedUser, shareRef }: CongratulationSli
                                                 <span className="ml-3 text-4xl">บาท</span>
                                             </p>
                                         </div>
-                                        <div className="flex items-end justify-between gap-6">
-                                            <p className="min-w-0 truncate text-[2.25rem] font-bold leading-tight" style={{ color: c.ink }}>คุณ{selectedUser?.name}</p>
+                                        <div className="flex items-baseline justify-between gap-6">
+                                            {/* truncate clips overflow, so give Thai below-vowels (ุ ู) room inside the box */}
+                                            <p className="min-w-0 truncate pb-2 text-[2.25rem] font-bold leading-[1.5]" style={{ color: c.ink }}>คุณ{selectedUser?.name}</p>
                                             <p className="shrink-0 text-lg" style={{ color: c.soft }}>{formattedDate}</p>
                                         </div>
                                     </div>

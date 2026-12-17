@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Congratulation card: name line fix (approved 2026-12-17)
+
+**Fixed**
+- The below vowel of "คุณ" (and any ุ ู in the name) was cut off on the prize card: the name line hides overflow so long names end with "…", and its tight line height clipped the vowel. The line is now taller with a little room below, and the name and date line up on their text baseline. Reported by the owner; checked in the shared image (silver and rosewood cards).
+
 ### Bill slip restyled (approved 2026-12-17)
 
 **Changed**

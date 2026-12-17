@@ -4,7 +4,7 @@
 // from prize.ts through roundReport().
 import type { Order } from "@/types/order";
 import { normalizeOrders } from "./orders";
-import { roundReport } from "./roundReport";
+import { roundReport, type CustomerLine } from "./roundReport";
 import type { Round } from "./workspace";
 
 export interface Customer {
@@ -60,17 +60,43 @@ export interface CustomerRound {
   isPaid: boolean;
 }
 
+interface RoundCustomers {
+  lines: Map<string, CustomerLine>;
+  /** Number of entries (normalized orders) per customer name. */
+  entries: Map<string, number>;
+}
+
+/**
+ * A closed round's report, worked out once per round (Milestone 7): opening a
+ * customer page computed every past round again. Rounds in the stores are
+ * replaced, never changed in place, so the round object is a safe key.
+ */
+const roundCustomers = new WeakMap<Round, RoundCustomers>();
+function customersOfRound(round: Round): RoundCustomers {
+  let found = roundCustomers.get(round);
+  if (!found) {
+    const entries = new Map<string, number>();
+    for (const o of normalizeOrders(round.orders)) entries.set(o.name, (entries.get(o.name) ?? 0) + 1);
+    const lines = new Map<string, CustomerLine>();
+    for (const c of roundReport(round).customers) if (!lines.has(c.name)) lines.set(c.name, c);
+    found = { lines, entries };
+    roundCustomers.set(round, found);
+  }
+  return found;
+}
+
 /** The customer's line in each closed round they bought in, newest first (as stored). */
 export function customerHistory(history: readonly Round[], name: string): CustomerRound[] {
   const lines: CustomerRound[] = [];
   for (const round of history) {
-    const line = roundReport(round).customers.find((c) => c.name === name);
+    const { lines: byName, entries } = customersOfRound(round);
+    const line = byName.get(name);
     if (!line) continue;
     lines.push({
       roundId: round.id,
       startedAt: round.startedAt,
       closedAt: round.closedAt,
-      entries: normalizeOrders(round.orders).filter((o) => o.name === name).length,
+      entries: entries.get(name) ?? 0,
       sum: line.sum,
       prize: line.prize,
       isPaid: line.isPaid,

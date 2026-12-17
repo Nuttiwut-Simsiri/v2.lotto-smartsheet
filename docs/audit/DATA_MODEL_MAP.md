@@ -43,7 +43,7 @@ There is **no relational database and no ORM**. Data lives in these places:
 
 ## 3. `localStorage` key `mainStore`
 
-**Since Milestone 2: version 1.** `migrateMainStore` (v0 → v1) merges same-name customers, names empty ones "ไม่ระบุชื่อ", turns `NaN` amounts into 0 and moves paid marks from summary rows to `paidCustomers` (a merged customer is paid only if every part was). `isSyncing` and `isloaded` are no longer stored. The rest of this section describes the baseline (version 0).
+**Since Milestone 2: version 1.** `migrateMainStore` (v0 → v1) merges same-name customers, names empty ones "ไม่ระบุชื่อ", turns `NaN` amounts into 0 and moves paid marks from summary rows to `paidCustomers` (a merged customer is paid only if every part was). `isSyncing` and `isloaded` are no longer stored. Since Milestone 7 the sync status (saving / failed) is not a field of any persisted store: it lives in `useSyncStatus` (page session only), because each change of a persisted store rewrites it in full in `localStorage`. What is stored did not change. The rest of this section describes the baseline (version 0).
 
 `persist` is configured with only a `name`, so **the entire store is written on every `set()`**, including transient fields:
 
@@ -75,7 +75,7 @@ Server actions in [src/actions/cloudActions.ts](../../src/actions/cloudActions.t
 
 The workspace ([src/domain/workspace.ts](../../src/domain/workspace.ts)): `{ schema: 2, current: Round, history: Round[] }`, where `Round = { id, startedAt, closedAt?, orders, paidCustomers, results, halfPay }`. History is newest first, at most 4.
 
-`results` = `{ firstPrize?, top2digit, bot2digit, top3digit, bot3digit1, bot3digit2 }`, all strings of digits. `firstPrize` (รางวัลที่ 1, 6 digits) was added in Milestone 6 with the owner's approval (2026-12-17). It is optional: rounds saved before have none. `top3digit` and `top2digit` are its last 3 and 2 digits, still stored because the prize rules read them. When merging, a field missing on one side counts as empty, so an older round never erases a `firstPrize` entered on another device. The browser store `Reward&HPNumbers` holds it as `firstPrize` (no version change: a missing field starts empty).
+`results` = `{ firstPrize?, top2digit, bot2digit, top3digit, bot3digit1, bot3digit2 }`, all strings of digits. `firstPrize` (รางวัลที่ 1, 6 digits) was added in Milestone 6 with the owner's approval (2026-12-17). It is optional: rounds saved before have none. `top3digit` and `top2digit` are its last 3 and 2 digits, still stored because the prize rules read them. When merging, a field missing on one side counts as empty, so an older round never erases a `firstPrize` entered on another device. The browser store `Reward&HPNumbers` holds it as `firstPrize` (no version change: a missing field starts empty). Milestone 7 checked a save and a load of `firstPrize` against the live database.
 
 The baseline actions `saveOrdersToCloud`, `fetchOrdersFromCloud` and the unused `deleteOrdersFromCloud` were removed with `kvActions.ts`.
 

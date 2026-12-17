@@ -67,6 +67,16 @@ describe("customerHistory", () => {
     ]);
   });
 
+  it("gives the same answers when asked again, for every customer (rounds are worked out once, Milestone 7)", () => {
+    const history = [
+      round("r1", 100, [order({ id: "a", name: "A", number: "45", top: 10 }), order({ id: "b", tm: 2, name: "B", number: "45", top: 20 }), order({ id: "c", tm: 3, name: "A", number: "45", top: 5 })], ["B"]),
+      round("r0", 50, [order({ id: "d", name: "B", number: "12", bot: 5 })]),
+    ];
+    const fresh = (name: string) => customerHistory(structuredClone(history), name);
+    for (const name of ["A", "B", "A", "C"]) expect(customerHistory(history, name)).toEqual(fresh(name));
+    expect(customerHistory(history, "A")).toEqual([{ roundId: "r1", startedAt: 90, closedAt: 100, entries: 1, sum: 15, prize: 1050, isPaid: false }]);
+  });
+
   it("is empty for a customer with no past rounds", () => {
     expect(customerHistory([], "A")).toEqual([]);
     expect(customerHistory([round("r", 1, [order({ name: "B", top: 1 })])], "A")).toEqual([]);

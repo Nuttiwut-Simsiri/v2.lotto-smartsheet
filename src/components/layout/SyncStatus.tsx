@@ -1,13 +1,13 @@
 "use client"
 import { Cloud, CloudOff, RefreshCw } from "lucide-react"
 import { useMainStore } from "@/hooks/useMainStore"
-import { useRoundStore } from "@/hooks/useRoundStore"
+import { useSyncStatus } from "@/hooks/useSyncStatus"
 
 /** Cloud sync state, in words for screen readers and as an icon. */
 export function SyncStatus() {
-    const isSyncing = useMainStore((state) => state.isSyncing)
+    const isSyncing = useSyncStatus((state) => state.status === "saving")
     const lastSynced = useMainStore((state) => state.lastSynced)
-    const syncFailed = useRoundStore((state) => state.syncStatus === "error")
+    const syncFailed = useSyncStatus((state) => state.status === "error")
 
     if (isSyncing) {
         return (

@@ -7,6 +7,20 @@ import { PAYOUT_RATES } from "@/domain/rates";
 import type { Order } from "@/types/order";
 import type { HPNumbersProps } from "@/types/rewards";
 
+/**
+ * The last answer, shared by every screen that shows prizes (Milestone 7):
+ * the list, an open customer page and the summary each worked it out again.
+ * Same inputs (the very same order list, results and half-pay lists) give
+ * the same answer, so it is reused.
+ */
+let last: { orders: Order[]; results: DrawResults; halfPay: HPNumbersProps | undefined; winners: WinOrder[] } | null = null;
+function winningOrders(orders: Order[], results: DrawResults, halfPay: HPNumbersProps | undefined): WinOrder[] {
+  const same = last && last.orders === orders && last.halfPay === halfPay &&
+    (Object.keys(results) as (keyof DrawResults)[]).every((k) => last!.results[k] === results[k]);
+  if (!same) last = { orders, results, halfPay, winners: findWinningOrders(orders, results, PAYOUT_RATES, halfPay) };
+  return last!.winners;
+}
+
 /** This round's winning orders with the results entered so far; undefined until the stores have loaded. */
 function useWinningOrders(): WinOrder[] | undefined {
   const orders = useClientStore(useMainStore, (s: { orders: Order[] }) => s.orders);
@@ -20,7 +34,7 @@ function useWinningOrders(): WinOrder[] | undefined {
   return useMemo(() => {
     if (!orders) return undefined;
     const results: DrawResults = { top2digit, bot2digit, top3digit, bot3digit1, bot3digit2 };
-    return findWinningOrders(orders, results, PAYOUT_RATES, halfPay);
+    return winningOrders(orders, results, halfPay);
   }, [orders, top2digit, bot2digit, top3digit, bot3digit1, bot3digit2, halfPay]);
 }
 

@@ -28,7 +28,8 @@ import {
 } from "@/domain/workspace"
 import { useMainStore } from "@/hooks/useMainStore"
 import { useRewardnHPStore } from "@/hooks/useRewardStore"
-import { useRoundStore, type SyncStatus } from "@/hooks/useRoundStore"
+import { useRoundStore } from "@/hooks/useRoundStore"
+import { useSyncStatus, type SyncStatus } from "@/hooks/useSyncStatus"
 
 export const SAVE_DELAY = 2_000
 const MAX_CONFLICT_RETRIES = 3
@@ -44,11 +45,8 @@ function enqueue(task: () => Promise<void>): Promise<void> {
 }
 
 function setStatus(status: SyncStatus) {
-    useRoundStore.setState({ syncStatus: status })
-    useMainStore.setState({
-        isSyncing: status === "saving",
-        ...(status === "idle" ? { lastSynced: Date.now() } : {}),
-    })
+    useSyncStatus.setState({ status })
+    if (status === "idle") useMainStore.setState({ lastSynced: Date.now() })
 }
 
 /** This device's data as a Workspace. */

@@ -28,7 +28,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Risk:** Medium (lock-out if broken). **Must stay:** yes.
 
 ## F2. Cloud sync (multi-device)
-* **Behavior (since Milestone 2):** the current round (orders, paid marks, results, half-pay lists) and round history sync on every page; changes save 2 s after the last edit; a save made on another device in between is merged, not overwritten. Sync icon in the profile chip (spinning / cloud / cloud-off, and "ซิงก์ไม่สำเร็จ" on failure).
+* **Behavior (since Milestone 2):** the current round (orders, paid marks, results, half-pay lists) and round history sync on every page; changes save 2 s after the last edit; a save made on another device in between is merged, not overwritten. Sync icon in the profile chip (spinning / cloud / cloud-off, and "ซิงก์ไม่สำเร็จ" on failure). Since Milestone 7 the status is kept only for the page session (`useSyncStatus`), so it no longer rewrites the stored order list and history; behavior is the same.
 * **Dependencies:** `@upstash/redis`, env `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; server actions in `cloudActions.ts`; client in `src/sync/cloudSync.ts`.
 * **Known problems:** baseline risks D1–D7 are fixed or mitigated, see [DATA_MODEL_MAP.md](DATA_MODEL_MAP.md) §6. The Redis save script was verified against Upstash on 2026-12-17 (`npm run test:upstash`).
 * **Risk:** **High**: this is where data can be lost. **Must stay:** yes; reliability should improve.

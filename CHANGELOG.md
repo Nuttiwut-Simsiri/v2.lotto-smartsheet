@@ -2,6 +2,54 @@
 
 ## Unreleased
 
+### Milestone 7: Performance and final QA (approved 2026-12-17)
+
+The owner's decisions (2026-12-17): a round has up to about 300 orders; the smoke test uses the Chrome already installed (no new package); the live database check may run with the shop's keys, touching only made-up test-address keys. No calculation, stored format or visible feature changed.
+
+**Added**
+- `npm run smoke` (`scripts/smoke.mjs`): opens the built app in Chrome at phone (390×844), iPad portrait (820×1180), iPad landscape (1180×820) and desktop (1440×900). It checks that every page opens with its heading, has no sideways scrolling or page errors, and that the main tasks work: add a number with the pad, enter รางวัลที่ 1 and get the right prize total, mark a customer paid. It runs only against this computer.
+- README (replaces the create-next-app template): pages, setup, environment variables, commands, data safety, money rules. `docs/ARCHITECTURE.md`: folders, data flow, cloud sync, rules worth keeping.
+- Live database check: รางวัลที่ 1 and the results taken from it survive a save and a load.
+- Tests: the sync status does not rewrite the round history in browser storage; a customer's history gives the same answers when asked again.
+
+**Changed** (each one was found by profiling, see Measured)
+- Customer cards far below the screen are not laid out until scrolled near (`content-visibility`). Opening any sheet (`showModal`) cost time in proportion to the page size.
+- List rows are drawn again only when their own order changes, not on every save.
+- A customer's history works out each past round once, not again for every customer.
+- The prize list is worked out once per change of orders or results, not on every page that shows it.
+- The cloud sync status ("saving", "failed") lives only in the page session. Before, each change of it rewrote the whole round history and order list in browser storage. The stored data is the same; `isSyncing` was already not kept since Milestone 2.
+
+**Measured** (built app, phone size, CPU slowed 4× in Chrome, worst event per tap or key; median of 3 runs of 5 at 300 orders plus 4 past rounds)
+
+| Step | Before | After |
+| --- | ---: | ---: |
+| Open the entry sheet | 360 ms | 192 ms |
+| Add to the pending list | 96 ms | 48 ms |
+| Save (บันทึก) | 344 ms | 128 ms |
+| Type a letter in search | 96–112 ms | 32–40 ms |
+| Open a customer page | 368 ms | 208 ms |
+| Paid switch (summary) | 80 ms | 72 ms |
+| Open the bill | 344 ms | 344 ms |
+| Number pad key, entry sheet | 48–56 ms | 40–48 ms |
+| Number pad key, ตรวจรางวัล (last key, which finds the winners: 80 ms both) | 24 ms | 32 ms |
+| Summary page load, main thread blocked | 100 ms | 65 ms |
+| Home page load, main thread blocked | 84 ms | 91 ms |
+
+- At 1,000 orders (single runs): open entry 808 → 240 ms, save 752 → 224 ms, search 240 → 56–64 ms, open customer 696 → 296 ms, home load blocked 1,076 → 258 ms.
+- Server response for every page: 16–22 ms on this computer, before and after.
+- JS downloaded per page: home +0.3 KB, summary +0.1 KB, the others unchanged.
+- Differences of 8 ms are one step of the browser's timer, so they are within noise.
+
+**Left as is**
+- The first opening of the bill takes about 344 ms at 4× (25 ms after that): the browser lays out the slip and its fonts for the first time. The slip markup is frozen.
+- Saving to browser storage on each key in the entry sheet costs about 16 ms at 4× with 300 orders. That is too small to justify changing how data is stored.
+
+**Checked**
+- Type check, lint and unit tests: 235 passed, 7 skipped (the live database checks, which `npm test` always skips).
+- Smoke test: 108 of 108 checks passed at the four sizes.
+- Live database (the shop's Upstash, test-address keys only, deleted afterwards and checked): 7 of 7 passed.
+- Production build passes.
+
 ### Milestone 6: Summary, results, rates (approved 2026-12-17)
 
 The owner's decisions (2026-12-17): results typed with the on-screen number pad; menu labels "อัตราจ่าย" and "ตรวจรางวัล"; slip previews scaled to fit the screen; results laid out after the official draw (the owner's picture, adapted): row "บน" from รางวัลที่ 1, whose last digits are 3 ตัวบน and 2 ตัวบน (000101 → 101 and 01); row "ล่าง" with เลขท้าย 3 ตัว ×2 and เลขท้าย 2 ตัว, no เลขหน้า; the 6-digit รางวัลที่ 1 is stored. The prize rules (`src/domain/prize.ts`) are unchanged.

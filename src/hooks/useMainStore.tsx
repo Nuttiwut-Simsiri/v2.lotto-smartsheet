@@ -32,8 +32,6 @@ interface OrderState {
     total: number;
     currentAmount: number;
     /** Set by src/sync/cloudSync.ts */
-    isSyncing: boolean;
-    /** Set by src/sync/cloudSync.ts */
     lastSynced: number | null;
 
     // Actions: Configuration & General
@@ -106,7 +104,6 @@ export const useMainStore = create<OrderState>()(
             total: 0,
             currentAmount: 0,
             isloaded: false,
-            isSyncing: false,
             lastSynced: null,
 
             // --- Configuration Actions ---
@@ -321,8 +318,8 @@ export const useMainStore = create<OrderState>()(
             version: 1,
             migrate: (persisted, version) => migrateMainStore(persisted, version) as unknown as OrderState,
             onRehydrateStorage: () => (state) => state?.summarize(),
-            // Sync flags describe this page session only
-            partialize: ({ isSyncing: _isSyncing, isloaded: _isloaded, ...rest }) => rest,
+            // The load flag describes this page session only
+            partialize: ({ isloaded: _isloaded, ...rest }) => rest,
         }
     )
 );

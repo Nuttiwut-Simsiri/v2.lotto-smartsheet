@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs",
     "test:upstash": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --mode upstash src/actions/cloudActions.live.test.ts"
   },
   "dependencies": {

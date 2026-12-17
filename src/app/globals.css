@@ -161,6 +161,16 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: var(--card-shadow);
 }
 
+/* Long lists (Milestone 7): the browser skips style and layout work for
+   cards that are off screen until they scroll near. Measured on the home
+   page: with many orders, opening a sheet recalculated every card first.
+   Use only on boxes that already clip their content (overflow hidden), since
+   this also clips. `auto` remembers each card's real height once shown. */
+.offscreen-skip {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
 /* Dark-only accents (the paper theme stays as approved). These rules are
    unlayered, so they win over the Tailwind utilities on the same element. */
 [data-theme="dark"] .icon-tile {

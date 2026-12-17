@@ -75,6 +75,15 @@ describe.skipIf(!LIVE)("cloud actions against real Upstash (test keys only)", as
     if (loaded.ok) expect(loaded.workspace.current.orders).toEqual(legacyOrders);
   });
 
+  it("keeps รางวัลที่ 1 and the results taken from it through a save and a load (Milestone 6)", async () => {
+    const ws = workspace(legacyOrders);
+    ws.current.results = { ...ws.current.results, firstPrize: "000101", top3digit: "101", top2digit: "01" };
+    expect(await saveWorkspace(ws, 2)).toEqual({ ok: true, rev: 3 });
+    const loaded = await loadWorkspace();
+    expect(loaded).toMatchObject({ ok: true, rev: 3 });
+    if (loaded.ok) expect(loaded.workspace.current.results).toEqual(ws.current.results);
+  });
+
   it("an account with no old list gets no backup key", async () => {
     await redis.del(...Object.values(KEYS));
     expect(await saveWorkspace(workspace([]), 0)).toEqual({ ok: true, rev: 1 });

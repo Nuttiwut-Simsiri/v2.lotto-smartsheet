@@ -1,5 +1,5 @@
 "use client"
-import React, { useId, useMemo, useState } from 'react';
+import React, { memo, useId, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Search, Smartphone, X } from 'lucide-react';
 import { useMainStore } from '@/hooks/useMainStore';
 import { useMounted } from '@/hooks/useMounted';
@@ -137,7 +137,7 @@ interface CustomerCardProps {
 function CustomerCard({ customer: c, expanded, onToggle, onOpen, onEditOrder }: CustomerCardProps) {
     const listId = useId();
     return (
-        <section aria-label={`ลูกค้า ${c.name}`} className="glass-card overflow-hidden" style={{ "--customer": c.color } as React.CSSProperties}>
+        <section aria-label={`ลูกค้า ${c.name}`} className="glass-card offscreen-skip overflow-hidden" style={{ "--customer": c.color } as React.CSSProperties}>
             <header className={cx("customer-head flex items-stretch bg-surface-2/50", expanded && "border-b border-line")}>
                 <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-2.5 text-left hover:bg-surface-2/60">
                     <span className="sr-only">ดูข้อมูลลูกค้า</span>
@@ -169,26 +169,46 @@ function CustomerCard({ customer: c, expanded, onToggle, onOpen, onEditOrder }: 
                 </div>
                 <ul>
                     {c.orders.map((o) => (
-                        <li key={o.id}>
-                            <button
-                                type="button"
-                                onClick={() => onEditOrder(o.id)}
-                                aria-label={`แก้ไขเลข ${o.number} ของ ${o.name}`}
-                                className={`${COLS} min-h-12 w-full px-4 text-left hover:bg-surface-2 focus-visible:bg-surface-2`}
-                            >
-                                <span className="font-mono text-lg font-bold text-accent">{o.number}</span>
-                                <Amount value={o.top} />
-                                <Amount value={o.tod} />
-                                <Amount value={o.bot} />
-                                <ChevronRight size={18} className="text-ink-4" aria-hidden />
-                            </button>
-                        </li>
+                        <OrderRow key={o.id} id={o.id} name={o.name} number={o.number} top={o.top} tod={o.tod} bot={o.bot} onEdit={onEditOrder} />
                     ))}
                 </ul>
             </div>
         </section>
     );
 }
+
+interface OrderRowProps {
+    id: string;
+    name: string;
+    number: string;
+    top: number;
+    tod: number;
+    bot: number;
+    onEdit: (id: string) => void;
+}
+
+/**
+ * One number of a customer. Takes plain values so it re-renders only when
+ * this row changes (Milestone 7): saving one order used to rebuild every row.
+ */
+const OrderRow = memo(function OrderRow({ id, name, number, top, tod, bot, onEdit }: OrderRowProps) {
+    return (
+        <li>
+            <button
+                type="button"
+                onClick={() => onEdit(id)}
+                aria-label={`แก้ไขเลข ${number} ของ ${name}`}
+                className={`${COLS} min-h-12 w-full px-4 text-left hover:bg-surface-2 focus-visible:bg-surface-2`}
+            >
+                <span className="font-mono text-lg font-bold text-accent">{number}</span>
+                <Amount value={top} />
+                <Amount value={tod} />
+                <Amount value={bot} />
+                <ChevronRight size={18} className="text-ink-4" aria-hidden />
+            </button>
+        </li>
+    );
+});
 
 function Amount({ value }: { value: number }) {
     return <span className={`text-right font-mono ${value > 0 ? "text-ink" : "text-ink-4"}`}>{value > 0 ? value.toLocaleString() : "-"}</span>;

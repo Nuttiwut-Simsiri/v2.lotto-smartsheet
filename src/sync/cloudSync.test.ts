@@ -22,6 +22,7 @@ import { MAX_HISTORY, startNewRound, workspaceFromLegacy } from "@/domain/worksp
 import { useMainStore } from "@/hooks/useMainStore";
 import { useRewardnHPStore } from "@/hooks/useRewardStore";
 import { useRoundStore } from "@/hooks/useRoundStore";
+import { useSyncStatus } from "@/hooks/useSyncStatus";
 import type { Order } from "@/types/order";
 import {
   beginNewRound,
@@ -60,6 +61,7 @@ beforeEach(() => {
   vi.setSystemTime(1_000_000);
   localStorage.clear();
   resetCloudSyncForTests();
+  useSyncStatus.setState({ status: "idle" });
   useMainStore.setState(useMainStore.getInitialState(), true);
   useRewardnHPStore.setState(useRewardnHPStore.getInitialState(), true);
   useRoundStore.setState({ ...useRoundStore.getInitialState(), roundId: "local-round", startedAt: 1 }, true);
@@ -141,7 +143,7 @@ describe("saving", () => {
     expect(stored().current).toMatchObject({ paidCustomers: ["A"], results: { top2digit: "12" } });
     expect(stored().current.orders.map((o) => o.number)).toEqual(["12"]);
     expect(main().lastSynced).not.toBeNull();
-    expect(main().isSyncing).toBe(false);
+    expect(useSyncStatus.getState().status).toBe("idle");
     stop();
   });
 
@@ -166,12 +168,21 @@ describe("saving", () => {
     expect(useRewardnHPStore.getState()).toMatchObject({ firstPrize: "000101", topThreeDigit: "101", topTwoDigit: "01" });
   });
 
+  it("does not rewrite the round history in browser storage when only the sync status changes (Milestone 7)", async () => {
+    const setItem = vi.spyOn(localStorage, "setItem");
+    cloud.failLoad = true;
+    await loadNow();
+    expect(useSyncStatus.getState().status).toBe("error");
+    expect(setItem.mock.calls.filter(([key]) => key === "rounds")).toEqual([]);
+    setItem.mockRestore();
+  });
+
   it("saves nothing until a load has succeeded (risk D3)", async () => {
     cloud.failLoad = true;
     add("A", "12", 10);
     await saveNow();
     expect(cloud.saveWorkspace).not.toHaveBeenCalled();
-    expect(useRoundStore.getState().syncStatus).toBe("error");
+    expect(useSyncStatus.getState().status).toBe("error");
 
     cloud.failLoad = false;
     await saveNow();

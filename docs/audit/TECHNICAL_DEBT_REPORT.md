@@ -44,7 +44,7 @@ TypeScript `strict` is on and `tsc --noEmit` passes, but it is mostly bypassed:
 |---|---|---|
 | ~~High~~ | ~~No tests of any kind~~ **Resolved in Milestone 1** (Vitest, 86 tests) | |
 | ~~High~~ | ~~Lint is broken~~ **Resolved in Milestone 1** (`eslint.config.mjs`, `npm run lint`) | `npm run lint` → `next lint` was removed in Next 16 ("Invalid project directory … \lint"); ESLint 9 cannot read `.eslintrc.json` (needs `eslint.config.mjs`) |
-| Medium | README is the create-next-app template | no setup, env vars, or deployment notes |
+| ~~Medium~~ | ~~README is the create-next-app template~~ **Resolved in Milestone 7** (setup, env vars, commands, data safety; `docs/ARCHITECTURE.md`) | |
 | Low | `allowJs: true` with no JS sources | `tsconfig.json` |
 
 ## 5. Dependencies
@@ -70,6 +70,15 @@ TypeScript `strict` is on and `tsc --noEmit` passes, but it is mostly bypassed:
 | Low | 7 font weights loaded (Mali ×6, Itim) with Thai subsets | First-load bytes |
 
 No measurement shows a real performance problem today; these are noted so later work does not make them worse. Optimization should be driven by measurements on a phone with a realistic order count.
+
+**Milestone 7 (measured on the built app, phone size, CPU slowed 4×, 300 and 1,000 orders; numbers in CHANGELOG):**
+
+* Keystroke `persist`: measured at about 16 ms per change with 300 orders. **Left as is** (too small to justify a storage change). The real cost was elsewhere: every change of the cloud sync status rewrote the whole round history and order list in browser storage. **Resolved**: the sync status is no longer stored.
+* Prize computation: **Resolved**, worked out once per change of orders or results.
+* Sort and `summarize`: did not show up in the profiles. Left as is.
+* Glass effect: not measurable in the headless browser; left as is.
+* Found by profiling, not on the list above: opening a sheet (`showModal`) cost time in proportion to the page size (about 10,000 elements at 1,000 orders), rows were redrawn on every save, and a customer's history recomputed every past round. **Resolved** (`content-visibility` on customer cards, memoized rows, per-round cache).
+* Still open, low: the first opening of the bill costs about 344 ms at 4× (frozen slip, first layout of its fonts).
 
 ## 7. UX / accessibility
 

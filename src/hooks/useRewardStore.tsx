@@ -1,9 +1,12 @@
 import { create } from 'zustand'
 import { persist } from "zustand/middleware";
 import { HPNumbersProps } from '@/types/rewards';
+import { cleanResult, FIRST_PRIZE_DIGITS, topResultsFrom } from '@/domain/results';
 
 interface RewardnHPNumbersState {
     HPNumbers: HPNumbersProps;
+    /** รางวัลที่ 1 (Milestone 6); 3 ตัวบน and 2 ตัวบน follow its last digits. */
+    firstPrize: string;
     topTwoDigit: string;
     botTwoDigit: string;
     topThreeDigit: string;
@@ -11,6 +14,8 @@ interface RewardnHPNumbersState {
     botThreeDigit2: string;
     setHPN: (newNumbers: string, key: string) => void;
     setRewardDigit: (num: string, key: string) => void;
+    /** Sets รางวัลที่ 1 and, from its last digits, 3 ตัวบน and 2 ตัวบน. */
+    setFirstPrize: (num: string) => void;
 }
 
 const RESULT_FIELD: Record<string, keyof RewardnHPNumbersState> = {
@@ -28,6 +33,7 @@ export const useRewardnHPStore = create<RewardnHPNumbersState>()(
                 threeDigit: ["3 บน เต็ง โต๊ด", "", "/"],
                 twoDigit: ["2 บน-ล่าง", "", "/"],
             },
+            firstPrize: "",
             topTwoDigit: "",
             botTwoDigit: "",
             topThreeDigit: "",
@@ -36,6 +42,11 @@ export const useRewardnHPStore = create<RewardnHPNumbersState>()(
             setRewardDigit: (num: string, key: string) => {
                 const field = RESULT_FIELD[key];
                 if (field) set({ [field]: num } as Partial<RewardnHPNumbersState>);
+            },
+            setFirstPrize: (num: string) => {
+                const firstPrize = cleanResult(num, FIRST_PRIZE_DIGITS);
+                const { top3digit, top2digit } = topResultsFrom(firstPrize);
+                set({ firstPrize, topThreeDigit: top3digit, topTwoDigit: top2digit });
             },
             setHPN: (newNumbers: string, key: string) => {
                 const formatted = newNumbers.split("\n").join(" ")

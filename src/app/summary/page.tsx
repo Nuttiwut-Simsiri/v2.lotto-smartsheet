@@ -6,6 +6,7 @@ import { BarChart3, PieChart, Wallet } from 'lucide-react';
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useClientStore } from "@/hooks/useClientStore";
 import { useMainStore } from "@/hooks/useMainStore";
+import type { SummaryOrder } from "@/types/order";
 
 /** Time of the last successful cloud sync (it used to show the page's render time). */
 function LastSynced() {
@@ -13,6 +14,18 @@ function LastSynced() {
   return (
     <span className="rounded-full bg-surface-2 px-3 py-1 text-xs text-ink-2">
       {lastSynced ? `ซิงก์ล่าสุด ${new Date(lastSynced).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : 'ยังไม่ได้ซิงก์'}
+    </span>
+  )
+}
+
+/** How many customers have paid, e.g. "จ่ายแล้ว 1/4 คน". */
+function PaidCount() {
+  const summaryOrders = useClientStore(useMainStore, (s: { summaryOrders: SummaryOrder[] }) => s.summaryOrders)
+  if (!summaryOrders) return null
+  const customers = summaryOrders.filter((s) => s.name)
+  return (
+    <span className="ml-1 text-sm font-normal text-ink-3">
+      จ่ายแล้ว {customers.filter((s) => s.isPaid).length}/{customers.length} คน
     </span>
   )
 }
@@ -47,8 +60,8 @@ export default function SummaryPage() {
         {/* Orders Table */}
         <div className="lg:col-span-2">
           <div className="glass-card border-line/50 overflow-hidden">
-            <div className="p-6 border-b border-line/50 flex justify-between items-center">
-              <h3 className="font-semibold text-ink">รายละเอียดรายบุคคล</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 p-4 sm:p-6">
+              <h3 className="font-semibold text-ink">รายละเอียดรายบุคคล <PaidCount /></h3>
               <LastSynced />
             </div>
             <SummaryTable headers={sumHeaders} />

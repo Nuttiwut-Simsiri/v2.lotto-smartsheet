@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Milestone 6: Summary, results, rates (approved 2026-12-17)
+
+The owner's decisions (2026-12-17): results typed with the on-screen number pad; menu labels "อัตราจ่าย" and "ตรวจรางวัล"; slip previews scaled to fit the screen; results laid out after the official draw (the owner's picture, adapted): row "บน" from รางวัลที่ 1, whose last digits are 3 ตัวบน and 2 ตัวบน (000101 → 101 and 01); row "ล่าง" with เลขท้าย 3 ตัว ×2 and เลขท้าย 2 ตัว, no เลขหน้า; the 6-digit รางวัลที่ 1 is stored. The prize rules (`src/domain/prize.ts`) are unchanged.
+
+**Added**
+- Results board (`src/components/results/`): รางวัลที่ 1 as six balls with the first three dimmed and the last three marked; 3 ตัวบน, 2 ตัวบน, 3 ตัวล่าง ×2 and 2 ตัวล่าง as the largest figures. Tap a number and type on the pad; a full field moves to the next, and the first key after selecting a field starts it over. Hardware keyboard and paste work. A note appears while รางวัลที่ 1 has fewer than 6 digits (3 ตัวบน and 2 ตัวบน stay empty until then, so nothing wins on a half-typed number). The history page shows past results with the same board.
+- Stored data: optional `firstPrize` in a round's results (additive; rounds saved before have none and show only the known last digits; `top3digit` and `top2digit` are still stored because the prize rules read them). Saved and synced like the other results.
+- Winners as cards: each winning number with its bets, a "จ่ายครึ่ง" mark and its prize; "แชร์ความยินดี" per winner; the heading counts people and entries ("3 คน · 5 รายการ"); different messages for "no results yet" and "no winners".
+- Half-pay explained on อัตราจ่าย: the rules in plain words, an example worked out with the real prize function, and a preview of every number that will pay half (เลขกลับ included), flagging entries that are not 2–3 digits. ตรวจรางวัล lists this round's half-pay numbers with a link.
+- Summary page on phones: one card per customer (total, บน/โต๊ด/ล่าง, bill, paid checkbox); "จ่ายแล้ว x/y คน" in the heading.
+- `FitToWidth`: the bill and congratulation slip previews shrink to the screen.
+- Tests: รางวัลที่ 1 → 3 ตัวบน / 2 ตัวบน, through to the prize paid; sync and merge of the new field (another device's value is not lost); half-pay preview equals what the prize rules use (233 in total).
+
+**Changed**
+- Menu: "รางวัล" → "อัตราจ่าย", "จ่ายเงิน" → "ตรวจรางวัล" (same addresses). Page title "ตรวจรางวัล".
+- 2 ตัวบน is no longer typed separately: it is always the last 2 digits of รางวัลที่ 1, and 3 ตัวบน its last 3.
+- Result fields take digits only (before, any character could be typed; such a value never matched).
+- The summary table no longer needs sideways scrolling on tablets.
+- Half-pay lists follow changes synced from another device without a reload (bug found in Milestone 3).
+- Workspace merge: a field missing on one side counts as empty, so a round saved before `firstPrize` existed does not erase one entered on another device.
+- "แชร์ความยินดี" button is orange again in the dark theme (the Milestone 4 retune had turned it blue).
+
+**Checked**
+- Shared images: the bill (2160 px wide) and the congratulation slip (2280 px) saved from a phone, where the preview is scaled to about half, are pixel-identical to the ones saved from a desktop.
+- Seen, not changed (slip markup is frozen): in the shared congratulation slip, the labels "(บน) 20" and "(โต๊ด) 20" of one number overlap.
+
+**Measured** (JS downloaded on open, phone size, cache off; Milestone 5 measured the same way)
+- Home +0.5 KB, summary +0.9 KB, ตรวจรางวัล +3.0 KB (board and pad), อัตราจ่าย +1.9 KB, history +1.5 KB.
+
 ### Milestone 5: Customers (approved 2026-12-17)
 
 The owner's decisions (2026-12-17): one customer list on the home page instead of the name list and the order list; the customer page has the paid switch, the bill, past rounds and "delete all this customer's orders". No calculation changed: totals are sums of the order amounts, prizes come from the existing prize rules, and the paid mark is the same one the summary page sets.

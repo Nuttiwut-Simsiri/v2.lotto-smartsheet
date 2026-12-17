@@ -145,6 +145,27 @@ describe("saving", () => {
     stop();
   });
 
+  it("saves รางวัลที่ 1 with 3 ตัวบน and 2 ตัวบน from its last digits, and loads it on another device (Milestone 6)", async () => {
+    await loadNow();
+    const stop = startCloudSyncForTest();
+    await vi.advanceTimersByTimeAsync(0);
+    useRewardnHPStore.getState().setFirstPrize("000");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY);
+    expect(stored().current.results).toMatchObject({ firstPrize: "000", top3digit: "", top2digit: "" });
+
+    useRewardnHPStore.getState().setFirstPrize("000101");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY);
+    expect(stored().current.results).toMatchObject({ firstPrize: "000101", top3digit: "101", top2digit: "01" });
+    stop();
+
+    // another device (fresh stores) loads it
+    resetCloudSyncForTests();
+    useRewardnHPStore.setState(useRewardnHPStore.getInitialState(), true);
+    useRoundStore.setState({ ...useRoundStore.getInitialState(), roundId: "local-round", startedAt: 1 }, true);
+    await loadNow();
+    expect(useRewardnHPStore.getState()).toMatchObject({ firstPrize: "000101", topThreeDigit: "101", topTwoDigit: "01" });
+  });
+
   it("saves nothing until a load has succeeded (risk D3)", async () => {
     cloud.failLoad = true;
     add("A", "12", 10);

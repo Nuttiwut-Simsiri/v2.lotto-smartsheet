@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { ResultsBoard } from "@/components/results/ResultsBoard";
 import type { Order } from "@/types/order";
 
 const baht = (n: number) => (Number.isFinite(n) ? n.toLocaleString("th-TH") : "-");
@@ -25,12 +26,6 @@ function RoundCard({ round, canReopen }: { round: Round; canReopen: boolean }) {
   const paysDealer = agentPaysDealer(settlement);
   const [open, setOpen] = useState(false);
 
-  const results = [
-    ["3 ตัวบน", round.results.top3digit],
-    ["2 ตัวบน", round.results.top2digit],
-    ["2 ตัวล่าง", round.results.bot2digit],
-    ["3 ตัวล่าง", [round.results.bot3digit1, round.results.bot3digit2].filter(Boolean).join(" ")],
-  ];
   const metrics = [
     { label: "ยอดรวมทั้งหมด", value: settlement.total, color: "text-ink" },
     { label: "รายได้ (20%)", value: settlement.commission, color: "text-success" },
@@ -69,13 +64,9 @@ function RoundCard({ round, canReopen }: { round: Round; canReopen: boolean }) {
         )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {results.map(([label, value]) => (
-          <div key={label} className="bg-surface/60 rounded-xl px-3 py-2">
-            <div className="text-xs text-ink-3">{label}</div>
-            <div className="font-mono font-bold text-ink text-lg">{value || "-"}</div>
-          </div>
-        ))}
+      {/* Same layout as the ตรวจรางวัล page (Milestone 6) */}
+      <div className="max-w-md">
+        <ResultsBoard results={round.results} compact />
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">

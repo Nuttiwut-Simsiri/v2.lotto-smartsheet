@@ -122,6 +122,26 @@ describe("mergeWorkspace", () => {
     expect(merged.halfPay.twoDigit).toBe("45");
   });
 
+  it("keeps รางวัลที่ 1 entered on another device when this device's round has none yet (Milestone 6)", () => {
+    // base and this device were saved before the field existed: no firstPrize key at all, or an empty one
+    const remote = ws({ ...base.current, results: { ...base.current.results, firstPrize: "000101", top3digit: "101", top2digit: "01" } });
+    for (const local of [base, ws({ ...base.current, results: { ...base.current.results, firstPrize: "" } })]) {
+      expect(mergeWorkspace(base, local, remote).current.results).toMatchObject({ firstPrize: "000101", top3digit: "101", top2digit: "01" });
+    }
+  });
+
+  it("a รางวัลที่ 1 changed on this device wins, like the other result fields", () => {
+    const local = ws({ ...base.current, results: { ...base.current.results, firstPrize: "272375", top3digit: "375", top2digit: "75" } });
+    expect(mergeWorkspace(base, local, base).current.results).toMatchObject({ firstPrize: "272375", top3digit: "375", top2digit: "75" });
+  });
+
+  it("accepts a round with or without รางวัลที่ 1, but not one with a wrong type", () => {
+    const results = base.current.results;
+    expect(isWorkspace(ws({ ...base.current, results: { ...results, firstPrize: "000101" } }))).toBe(true);
+    expect(isWorkspace(ws({ ...base.current, results }))).toBe(true);
+    expect(isWorkspace(ws({ ...base.current, results: { ...results, firstPrize: 101 as unknown as string } }))).toBe(false);
+  });
+
   it("when both sides started a new round, they become one round", () => {
     const local = startNewRound(base, "mine", 10);
     const remote = startNewRound(base, "theirs", 20);

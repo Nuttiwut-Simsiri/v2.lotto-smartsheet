@@ -17,6 +17,12 @@ export const MAX_HISTORY = 4;
 export const WORKSPACE_SCHEMA = 2;
 
 export interface RoundResults {
+  /**
+   * รางวัลที่ 1, 6 digits (Milestone 6). Optional: rounds saved before it have
+   * none. top3digit and top2digit are its last digits and are still stored,
+   * because the prize rules read them.
+   */
+  firstPrize?: string;
   top2digit: string;
   bot2digit: string;
   top3digit: string;
@@ -115,6 +121,7 @@ function isRound(v: unknown): v is Round {
     Array.isArray(r.orders) && r.orders.every(isOrder) &&
     Array.isArray(r.paidCustomers) && r.paidCustomers.every(isString) &&
     !!results && Object.keys(EMPTY_RESULTS).every((k) => isString(results[k])) &&
+    (results.firstPrize === undefined || isString(results.firstPrize)) &&
     !!halfPay && isString(halfPay.threeDigit) && isString(halfPay.twoDigit);
 }
 
@@ -193,8 +200,11 @@ function mergeSet(base: string[], local: string[], remote: string[]): string[] {
 
 function mergeFields<T extends object>(base: T, local: T, remote: T): T {
   const out = { ...remote };
+  // A field missing on one side (e.g. firstPrize in a round saved before
+  // Milestone 6) counts as empty, so it is not mistaken for a change.
+  const value = (v: unknown) => v ?? "";
   for (const key of Object.keys(local) as (keyof T)[]) {
-    if (local[key] !== base[key]) out[key] = local[key];
+    if (value(local[key]) !== value(base[key])) out[key] = local[key];
   }
   return out;
 }

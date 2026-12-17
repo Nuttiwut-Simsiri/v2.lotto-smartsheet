@@ -75,6 +75,8 @@ Server actions in [src/actions/cloudActions.ts](../../src/actions/cloudActions.t
 
 The workspace ([src/domain/workspace.ts](../../src/domain/workspace.ts)): `{ schema: 2, current: Round, history: Round[] }`, where `Round = { id, startedAt, closedAt?, orders, paidCustomers, results, halfPay }`. History is newest first, at most 4.
 
+`results` = `{ firstPrize?, top2digit, bot2digit, top3digit, bot3digit1, bot3digit2 }`, all strings of digits. `firstPrize` (รางวัลที่ 1, 6 digits) was added in Milestone 6 with the owner's approval (2026-12-17). It is optional: rounds saved before have none. `top3digit` and `top2digit` are its last 3 and 2 digits, still stored because the prize rules read them. When merging, a field missing on one side counts as empty, so an older round never erases a `firstPrize` entered on another device. The browser store `Reward&HPNumbers` holds it as `firstPrize` (no version change: a missing field starts empty).
+
 The baseline actions `saveOrdersToCloud`, `fetchOrdersFromCloud` and the unused `deleteOrdersFromCloud` were removed with `kvActions.ts`.
 
 ## 6. Sync lifecycle, since Milestone 2

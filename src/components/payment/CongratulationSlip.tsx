@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { FitToWidth } from "@/components/ui/FitToWidth";
 import { Trophy, Calendar, User, Star, CheckCircle, Wallet } from 'lucide-react';
 
 interface CongratulationSlipProps {
@@ -17,7 +17,8 @@ export const CongratulationSlip = ({ selectedUser, shareRef }: CongratulationSli
 
     return (
         <div className="bg-zinc-100 font-sans p-4">
-            <div className="w-fit mx-auto">
+            {/* Milestone 6: the preview is scaled to fit; the slip itself (shareRef) is unchanged */}
+            <FitToWidth width={760}>
                 <div
                     ref={shareRef}
                     style={{
@@ -133,7 +134,7 @@ export const CongratulationSlip = ({ selectedUser, shareRef }: CongratulationSli
                         <div className="w-80 h-2 bg-gradient-to-r from-transparent via-[#d4af37] to-transparent rounded-full" />
                     </div>
                 </div>
-            </div>
+            </FitToWidth>
         </div>
     );
 };

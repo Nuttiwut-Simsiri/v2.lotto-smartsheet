@@ -2,7 +2,7 @@
 import { type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, BarChart3, Trophy, CreditCard, History, type LucideIcon } from "lucide-react";
+import { Home, BarChart3, Trophy, Percent, History, type LucideIcon } from "lucide-react";
 import { cx } from "@/components/ui/cx";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserProfile, type ShellUser } from "./UserProfile";
@@ -12,8 +12,9 @@ import { UndoBar } from "@/components/ui/UndoBar";
 export const NAV_ITEMS: ReadonlyArray<{ href: string; icon: LucideIcon; label: string }> = [
     { href: "/", icon: Home, label: "หน้าแรก" },
     { href: "/summary", icon: BarChart3, label: "สรุปยอด" },
-    { href: "/rewards", icon: Trophy, label: "รางวัล" },
-    { href: "/payment", icon: CreditCard, label: "จ่ายเงิน" },
+    // Labels renamed in Milestone 6 (owner's choice); the addresses are unchanged.
+    { href: "/rewards", icon: Percent, label: "อัตราจ่าย" },
+    { href: "/payment", icon: Trophy, label: "ตรวจรางวัล" },
     { href: "/history", icon: History, label: "ประวัติ" },
 ];
 

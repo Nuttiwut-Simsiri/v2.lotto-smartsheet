@@ -2,6 +2,7 @@ import { Printer, Calendar, User, ShoppingBag, CheckCircle, Wallet } from 'lucid
 import { generate } from 'promptparse';
 import { QRCodeSVG } from 'qrcode.react';
 import { useMemo, useState } from 'react';
+import { FitToWidth } from '@/components/ui/FitToWidth';
 
 interface BillSlipProps {
     shareRef: React.RefObject<HTMLDivElement | null>;
@@ -37,8 +38,10 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
     }, [selectedUser?.sum, showQRCode]);
 
     return (
-        <div className="flex-1 overflow-x-auto overflow-y-auto custom-scrollbar p-0 bg-slate-100">
-            <div className="min-w-fit w-full flex justify-center py-16">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-0 bg-slate-100">
+            {/* Milestone 6: the preview is scaled to fit; the slip itself (shareRef) is unchanged */}
+            <div className="w-full px-3 py-6 sm:px-6 sm:py-16">
+                <FitToWidth width={720}>
                 <div
                     ref={shareRef}
                     style={{
@@ -184,6 +187,7 @@ export const BillSlip = ({ shareRef, selectedUser, categoryBreakdown, showQRCode
                         </p>
                     </div>
                 </div>
+                </FitToWidth>
             </div>
         </div>
     );

@@ -64,6 +64,7 @@ export function localWorkspace(): Workspace {
             orders: main.orders,
             paidCustomers: main.paidCustomers,
             results: {
+                firstPrize: reward.firstPrize ?? "",
                 top2digit: reward.topTwoDigit ?? "",
                 bot2digit: reward.botTwoDigit ?? "",
                 top3digit: reward.topThreeDigit ?? "",
@@ -95,6 +96,7 @@ export function applyWorkspace(ws: Workspace) {
 
     const hp = useRewardnHPStore.getState().HPNumbers
     useRewardnHPStore.setState({
+        firstPrize: ws.current.results.firstPrize ?? "",
         topTwoDigit: ws.current.results.top2digit,
         botTwoDigit: ws.current.results.bot2digit,
         topThreeDigit: ws.current.results.top3digit,
@@ -192,6 +194,7 @@ export function startCloudSync(): () => void {
         }),
         useRewardnHPStore.subscribe((s, p) => {
             if (
+                s.firstPrize !== p.firstPrize ||
                 s.topTwoDigit !== p.topTwoDigit || s.botTwoDigit !== p.botTwoDigit ||
                 s.topThreeDigit !== p.topThreeDigit || s.botThreeDigit1 !== p.botThreeDigit1 ||
                 s.botThreeDigit2 !== p.botThreeDigit2 || s.HPNumbers !== p.HPNumbers

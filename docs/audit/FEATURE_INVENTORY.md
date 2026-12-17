@@ -68,12 +68,14 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 ## F8. Summary table (`/summary`)
 * **Behavior:** per customer: name, bill button, บน, โต๊ด, ล่าง, รวม, paid checkbox. The paid checkbox updates "ยอดรับปัจจุบัน" and "ค้างชำระ".
 * **Known problems:** `min-width: 780px` table on phones; paid status was local-only (B8, fixed in Milestone 2); the "อัปเดตล่าสุด" badge shows page render time, not the sync time.
+* **Since Milestone 6:** on phones one card per customer (total, บน/โต๊ด/ล่าง, "บิล", "จ่ายแล้ว" checkbox); from `sm` up the table, no longer wider than the screen; the heading shows "จ่ายแล้ว x/y คน".
 * **Risk:** Medium. **Must stay:** yes.
 
 ## F9. Bill slip and sharing
 * **Behavior:** bill modal with a 720 px white slip: date/time, customer, item count, rows, บน/โต๊ด/ล่าง breakdown, grand total, optional PromptPay QR (toggle), thank-you footer. "แชร์สลิป" renders a JPEG and opens the native share sheet or downloads it.
 * **Dependencies:** `html-to-image`, `qrcode.react`, `promptparse`, env `NEXT_PUBLIC_PROMPTPAY_ID`.
 * **Known problems:** rows filtered by name only (B5); a "print" handler exists but no button uses it. Recent commits show rendering on iPad has been fragile, so slip markup should change only with device testing.
+* **Since Milestone 6:** the on-screen preview is scaled down to fit narrow screens (`FitToWidth`, owner's choice); the slip markup and the share settings are unchanged. Checked: the image shared from a phone (preview at 0.51×) and from a desktop are identical, 2160 px wide (720 × 3).
 * **Risk:** Medium-high (customer-facing, money). **Must stay:** yes, and the slip's visual design should be treated as frozen unless asked.
 
 ## F10. Settlement panel (สรุปการเงิน)
@@ -89,19 +91,23 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 ## F12. Half-pay numbers (`/rewards`, right)
 * **Behavior:** two textareas (3-digit, 2-digit), numbers separated by spaces or newlines; all permutations become half-pay (see logic map §5.1). Shows today's date.
 * **Known problems:** device-only; the permutation expansion is not explained in the UI.
+* **Since Milestone 6:** the rules are explained on the page (half rate, เลขกลับ included, both lists apply to every bet type, a worked example computed with the real prize function); a preview lists every number that will pay half and flags entries that are not 2–3 digits; a change synced from another device appears without a reload.
 * **Risk:** Medium. **Must stay:** yes, same expansion rule.
 
 ## F13. Draw results and winners (`/payment`)
 * **Behavior:** enter 2 บน, 2 ล่าง, 3 บน, 3 ล่าง ×2; winners recomputed live; table of winners grouped by name with numbers and prize; total prize badge.
 * **Known problems:** inputs are `type="text"` without `inputMode="numeric"` (no number pad on phones); results are device-only; `min-width: 600px` table.
+* **Since Milestone 6** (owner's decisions 2026-12-17): menu label "ตรวจรางวัล". Results board after the official draw (`src/components/results/`): row "บน" shows รางวัลที่ 1 (6 digits, new stored field `firstPrize`) with 3 ตัวบน and 2 ตัวบน taken from its last digits; row "ล่าง" shows 3 ตัวล่าง ×2 (เลขท้าย 3 ตัว) and 2 ตัวล่าง (เลขท้าย 2 ตัว); no เลขหน้า. Typed with the on-screen pad (a full field moves to the next); digits only. Winners as cards (each number with its bet, "จ่ายครึ่ง" mark and prize; share button); heading counts people and entries; separate messages for "no results yet" and "no winners". This round's half-pay numbers are listed with a link to อัตราจ่าย. Prize rules unchanged.
 * **Risk:** **High** (financial). **Must stay:** yes, same rules.
 
 ## F14. Congratulation slip and sharing
 * **Behavior:** red/gold 760 px slip per winner with each winning number, bet label and prize, total; shared as JPEG.
+* **Since Milestone 6:** preview scaled to fit, as F9; the shared image is unchanged (checked, 2280 px wide). Seen while checking, not changed (slip markup is frozen): in the shared image the "(บน) 20" and "(โต๊ด) 20" labels of one number overlap.
 * **Risk:** Medium. **Must stay:** yes; treat design as frozen unless asked.
 
 ## F15. Navigation
 * **Since Milestone 3:** `AppShell`: bottom tab bar on phones, icon rail on tablets, sidebar on desktop; links (back button works), 5 destinations including ประวัติ; hidden on `/auth/*`.
+* **Since Milestone 6:** "รางวัล" is now "อัตราจ่าย" and "จ่ายเงิน" is now "ตรวจรางวัล" (owner's choice); the addresses `/rewards` and `/payment` are unchanged.
 * **Risk:** Low. **Must stay:** all destinations.
 
 ---

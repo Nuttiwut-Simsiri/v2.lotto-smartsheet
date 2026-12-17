@@ -75,19 +75,20 @@ No measurement shows a real performance problem today; these are noted so later 
 
 | Sev | Item |
 |---|---|
-| High | Tables have fixed min-widths (600–780 px) → horizontal scrolling on every phone. The home order list was fixed in Milestone 4; `/summary` and `/payment` remain (Milestone 6) |
-| High | Draw-result inputs lack `inputMode="numeric"` |
+| ~~High~~ | ~~Tables have fixed min-widths (600–780 px) → horizontal scrolling on every phone~~ **Fixed**: home list (Milestone 4), `/summary` and `/payment` (Milestone 6) |
+| ~~High~~ | ~~Draw-result inputs lack `inputMode="numeric"`~~ **Fixed in Milestone 6**: on-screen number pad, digits only |
 | ~~High~~ | ~~Pinch-zoom disabled~~ **Fixed in Milestone 3** (viewport allows zoom) |
 | ~~Medium~~ | ~~`<html lang="en">` for Thai content~~ **Fixed in Milestone 3** (`lang="th"`) |
 | ~~Medium~~ | ~~Bottom nav uses `router.replace` on `<button>`s~~ **Fixed in Milestone 3**: navigation is links (`AppShell`), with back navigation and `aria-current` |
 | ~~Medium~~ | ~~Single-order delete has no confirmation or undo~~ **Fixed in Milestone 4**: "เลิกทำ" for 8 s |
 | ~~Medium~~ | ~~Existing orders cannot be edited~~ **Fixed in Milestone 4**: tap a row to change its amounts |
 | Medium | Icon-only buttons lack accessible labels (`aria-label`). Milestone 3 added labels to the shell, sheets, sidebar, bill and paid controls; the rest follow in Milestones 4–6 |
-| Low | Nav labels are ambiguous: "รางวัล" opens rates settings, "จ่ายเงิน" opens results/winners |
+| ~~Low~~ | ~~Nav labels are ambiguous~~ **Fixed in Milestone 6**: "อัตราจ่าย" and "ตรวจรางวัล" |
 | Low | Visual styles repeated inline (≈ 40 near-identical class strings for cards, inputs, buttons) instead of components. Milestone 3 added `src/components/ui/` (Sheet, Button, IconButton, ConfirmDialog, PageHeader, EmptyState) and colour tokens; inputs and cards are next |
-| Low | (Found in Milestone 3) The bill slip is a fixed 720 px image, so on a phone it scrolls sideways inside its sheet (also before Milestone 3). Scaling the preview must not change the shared image |
-| Low | (Found in Milestone 3) `/payment` "รายชื่อผู้ถูกรางวัล (n)" counts winning entries, not people, while the list shows one row per customer |
-| Medium | (Found in Milestone 3) `HalfPayTable` copies the half-pay lists into local state once, so a change synced from another device does not appear until the page is reloaded |
+| ~~Low~~ | ~~(Found in Milestone 3) The bill slip is a fixed 720 px image, so on a phone it scrolls sideways~~ **Fixed in Milestone 6**: both slips' previews scale to fit; the shared images were checked identical from phone and desktop |
+| Low | (Found in Milestone 6) In the shared congratulation slip, the bet labels of one number ("(บน) 20", "(โต๊ด) 20") overlap. Slip markup is frozen; needs owner approval and an iPad check to change |
+| ~~Low~~ | ~~(Found in Milestone 3) `/payment` winners count counts entries, not people~~ **Fixed in Milestone 6**: "n คน · m รายการ" |
+| ~~Medium~~ | ~~(Found in Milestone 3) `HalfPayTable` does not show changes synced from another device until reload~~ **Fixed in Milestone 6** |
 | Low | (Found in Milestone 3) Two open tabs on one device each write their own copy to browser storage; the last one wins locally (cloud sync merges across devices) |
 
 ## 8. Security

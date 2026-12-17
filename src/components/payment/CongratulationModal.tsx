@@ -41,7 +41,7 @@ export const CongratulationModal = ({
                 </div>
             }
             footer={
-                <Button variant="primary" className="w-full bg-warning-solid hover:bg-warning-solid hover:brightness-110" onClick={onShare} disabled={isSharing}>
+                <Button variant="success" className="w-full bg-warning-solid hover:bg-warning-solid hover:brightness-110" onClick={onShare} disabled={isSharing}>
                     {isSharing ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Share2 size={18} aria-hidden />}
                     <span>{isSharing ? 'กำลังสร้างรูป...' : 'แชร์ความยินดี'}</span>
                 </Button>

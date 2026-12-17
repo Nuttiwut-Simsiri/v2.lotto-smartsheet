@@ -1,8 +1,7 @@
 import React from 'react';
 import { ClipboardList } from 'lucide-react';
 import EntrySheet from "@/components/entry/EntrySheet";
-import { CustomerSidebar } from '@/components/layout/CustomerSidebar';
-import { OrderTable } from '@/components/common/OrderTable';
+import { CustomerList } from '@/components/customers/CustomerList';
 import { NewRoundButton } from '@/components/common/NewRoundButton';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RoundTotals } from '@/components/common/RoundTotals';
@@ -26,10 +25,7 @@ export default function Home() {
         <RoundTotals />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[280px_1fr] lg:gap-8">
-        <CustomerSidebar />
-        <OrderTable />
-      </div>
+      <CustomerList />
     </div>
   );
 }

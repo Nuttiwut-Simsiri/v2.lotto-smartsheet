@@ -10,8 +10,16 @@ import { EntryOptions, EntryPad, type EntryField } from "@/components/entry/Entr
 import { useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
 import { amountText } from "@/components/entry/PendingList";
 
+interface UserOrdersConfigProps {
+    username: string;
+    hColor: string;
+    /** Visible text of the button that opens the sheet (default "แก้ไข"). */
+    label?: React.ReactNode;
+    className?: string;
+}
+
 /** A customer's orders: add more (straight into the round) or delete one, with undo. */
-const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: string }) => {
+const UserOrdersConfig = ({ username, hColor, label, className }: UserOrdersConfigProps) => {
     const modalRef = useRef<HTMLDialogElement>(null);
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState<EntryField>("number");
@@ -37,9 +45,13 @@ const UserOrdersConfig = ({ username, hColor }: { username: string, hColor: stri
 
     return (
         <>
-            <Button className="text-sm" onClick={() => onOpenModal()} aria-label={`แก้ไขรายการของ ${username}`}>
-                แก้ไข
-            </Button>
+            {label ? (
+                <Button className={className} onClick={() => onOpenModal()}>{label}</Button>
+            ) : (
+                <Button className="text-sm" onClick={() => onOpenModal()} aria-label={`แก้ไขรายการของ ${username}`}>
+                    แก้ไข
+                </Button>
+            )}
 
             <Sheet
                 ref={modalRef}

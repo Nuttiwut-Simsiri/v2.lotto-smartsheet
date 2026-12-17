@@ -45,6 +45,8 @@ interface OrderState {
     addOrderForUser: () => void;
     /** Deletes one order; returns what restoreOrders() needs to undo it (null if not found). */
     removeOrder: (id: string) => RemovedOrders | null;
+    /** Deletes all of one customer's orders; returns what restoreOrders() needs to undo it. */
+    removeCustomerOrders: (name: string) => RemovedOrders | null;
     /** Puts deleted orders back (undo), with the customer's paid mark if the delete dropped it. */
     restoreOrders: (removed: RemovedOrders) => void;
     /**
@@ -63,6 +65,8 @@ interface OrderState {
 
     // Actions: Payment & Summary
     onPaidOrder: (checked: boolean, id: string) => void;
+    /** Marks a customer (by name) as paid or not paid. */
+    setCustomerPaid: (name: string, paid: boolean) => void;
     summarize: () => void;
 
     // Actions: Preview
@@ -135,6 +139,18 @@ export const useMainStore = create<OrderState>()(
                 setOrders(set, get().orders.filter(el => el.id !== id));
                 get().summarize();
                 return { orders: [removed], at, paidNames: wasPaid ? [removed.name] : [] };
+            },
+
+            removeCustomerOrders: (name: string) => {
+                const orders = get().orders;
+                const at = orders.findIndex(el => el.name === name);
+                if (at < 0) return null;
+                // a customer's orders are next to each other (normalizeOrders groups them)
+                const removed = orders.filter(el => el.name === name);
+                const wasPaid = get().paidCustomers.includes(name);
+                setOrders(set, orders.filter(el => el.name !== name));
+                get().summarize();
+                return { orders: removed, at, paidNames: wasPaid ? [name] : [] };
             },
 
             restoreOrders: ({ orders: back, at, paidNames }: RemovedOrders) => {
@@ -230,8 +246,13 @@ export const useMainStore = create<OrderState>()(
             onPaidOrder: (checked: boolean, id: string) => {
                 const customer = get().summaryOrders.find(order => order.id === id);
                 if (!customer) return;
-                const others = get().paidCustomers.filter(name => name !== customer.name);
-                set({ paidCustomers: checked ? [...others, customer.name] : others });
+                get().setCustomerPaid(customer.name, checked);
+            },
+
+            setCustomerPaid: (name: string, paid: boolean) => {
+                if (!get().orders.some(o => o.name === name)) return;
+                const others = get().paidCustomers.filter(n => n !== name);
+                set({ paidCustomers: paid ? [...others, name] : others });
                 get().summarize();
             },
 

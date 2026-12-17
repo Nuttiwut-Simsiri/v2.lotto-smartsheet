@@ -44,6 +44,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Behavior:** dropdown "กรองตามรายชื่อ" (all / one name); list of customer cards (colour dot, name). Tapping a name filters the table. Pencil icon renames inline (Enter saves, Escape cancels). "แก้ไข" opens the per-customer modal (F5).
 * **Dependencies:** `uniqOrder`, `filterKeyword`, `updateCustomerName`.
 * **Known problems:** the filter uses name only (B5); duplicate names produce duplicate React keys in the dropdown; no search box; no customer totals on the card.
+* **Since Milestone 5** (owner's choice 2026-12-17: one list): the sidebar and the order list are merged into one customer list (`src/components/customers/CustomerList.tsx`). A search box (part of a name, case and extra spaces ignored) replaces the dropdown filter. Each card shows the name, number of entries, total, a "จ่ายแล้ว" / "ค้างจ่าย" badge and, once results are entered, "ถูก x บาท"; its numbers are listed underneath (tap to edit, as in F6) and can be hidden per card or all at once. Tapping the name opens the customer page (`CustomerSheet.tsx`): this round's totals and prize, the paid switch (same mark as the summary page's checkbox), "ดูบิล" (the same slip as on the summary page), "เพิ่ม/ลบเลข" (F5), rename (with a warning when the new name already exists, because the two customers are merged), the customer's lines in past rounds (up to 4), and "ลบรายการทั้งหมดของลูกค้านี้" with a confirmation and an 8-second "เลิกทำ". `filterKeyword` is still stored but no longer shown.
 * **Risk:** Medium. **Must stay:** yes.
 
 ## F5. Per-customer order management ("แก้ไข" modal)
@@ -110,7 +111,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 | Item | Location |
 |---|---|
 | ~~`HomeClient` (an older copy of the home page)~~ | removed in Milestone 2 |
-| `addOrder`, `editOrder`, `changeColor`, `setSummaryOrders` store actions (still unused after Milestone 4) | [src/hooks/useMainStore.tsx](../../src/hooks/useMainStore.tsx) |
+| `addOrder`, `editOrder`, `changeColor`, `setSummaryOrders`, `changeKeyword` store actions and the `filterKeyword` field (unused after Milestone 5; the field is kept so saved data keeps its shape) | [src/hooks/useMainStore.tsx](../../src/hooks/useMainStore.tsx) |
 | ~~`deleteOrdersFromCloud`~~ | removed in Milestone 2 with `kvActions.ts` |
 | `groupBy` | [src/utils/lotteryUtils.ts](../../src/utils/lotteryUtils.ts#L7) |
 | `useDebounce` | [src/hooks/useDebounce.tsx](../../src/hooks/useDebounce.tsx) |

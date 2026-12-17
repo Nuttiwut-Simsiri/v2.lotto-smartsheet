@@ -26,7 +26,8 @@ Severity: **Critical** = can lose or miscount money/data · **High** = blocks a 
 | Medium | Derived state is stored and kept in sync by hand | `uniqOrder`, `summaryOrders`, `total`, `currentAmount`, `order.sum` |
 | ~~Medium~~ | ~~`useCustomStore` hydration workaround (one store change late)~~ | **Removed in Milestone 4**: replaced by `useClientStore` (reads the store directly, `undefined` only during server render and hydration); every page shows its data within about 0.1–0.4 s |
 | Medium | Prize total is pushed into a store from a page effect instead of being derived | `setAllWinOrders` in `/payment` |
-| Low | Customer identity (`name`+`color`) is implicit and used inconsistently | see BUSINESS_LOGIC_MAP §3 |
+| ~~Low~~ | ~~Customer identity (`name`+`color`) is implicit and used inconsistently~~ | **Resolved**: name only (Milestone 2); Milestone 5 builds the customer list and page from `src/domain/customers.ts` |
+| Low | The bill's state and share logic was inside `SummaryTable` | **Moved in Milestone 5** to `useBillSheet` (unchanged), used by the summary table and the customer page; on the home page it loads only when a customer page opens |
 
 ## 3. Type safety
 

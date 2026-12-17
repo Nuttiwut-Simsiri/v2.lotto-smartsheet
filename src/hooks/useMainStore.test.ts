@@ -312,6 +312,58 @@ describe("editing and deleting with undo (Milestone 4)", () => {
   });
 });
 
+describe("customer actions (Milestone 5)", () => {
+  const setup = () => {
+    enterViaMainModal({ name: "A", color: "cA" }, [{ number: "12", price: 10, setType: "บน" }]);
+    enterViaMainModal({ name: "B", color: "cB" }, [
+      { number: "123", price: 20, setType: "บน+โต๊ด" },
+      { number: "45", price: 10, setType: "ล่าง" },
+    ]);
+    enterViaMainModal({ name: "C", color: "cC" }, [{ number: "99", price: 5, setType: "บน" }]);
+  };
+
+  it("deletes all of one customer's orders and leaves the others", () => {
+    setup();
+    const removed = store().removeCustomerOrders("B")!;
+    expect(removed.orders.map((o) => o.number)).toEqual(["123", "45"]);
+    expect(rows().map((r) => r.name)).toEqual(["A", "C"]);
+    expect(store().total).toBe(15);
+    expect(store().summaryOrders.map((s) => s.name)).toEqual(["A", "C"]);
+  });
+
+  it("undo puts the customer back in the same place with the same totals and paid mark", () => {
+    setup();
+    store().setCustomerPaid("B", true);
+    const before = rows();
+    const removed = store().removeCustomerOrders("B")!;
+    expect(store().paidCustomers).toEqual([]);
+    store().restoreOrders(removed);
+    expect(rows()).toEqual(before);
+    expect(store().paidCustomers).toEqual(["B"]);
+    expect(store().total).toBe(65);
+    expect(store().currentAmount).toBe(50);
+  });
+
+  it("does nothing for a name with no orders", () => {
+    setup();
+    expect(store().removeCustomerOrders("Z")).toBeNull();
+    expect(store().total).toBe(65);
+  });
+
+  it("marks a customer paid and unpaid by name, like the summary page toggle", () => {
+    setup();
+    store().setCustomerPaid("A", true);
+    expect(store().paidCustomers).toEqual(["A"]);
+    expect(store().summaryOrders.find((s) => s.name === "A")!.isPaid).toBe(true);
+    expect(store().currentAmount).toBe(10);
+    store().setCustomerPaid("A", false);
+    expect(store().paidCustomers).toEqual([]);
+    expect(store().currentAmount).toBe(0);
+    store().setCustomerPaid("Z", true);
+    expect(store().paidCustomers).toEqual([]);
+  });
+});
+
 describe("renaming a customer", () => {
   it("renames the whole customer, keeps paid status, and follows the active filter", () => {
     enterViaMainModal({ name: "A", color: "c1" }, [{ number: "12", price: 10, setType: "บน" }]);

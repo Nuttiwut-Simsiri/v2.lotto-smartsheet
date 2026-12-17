@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Milestone 5: Customers (approved 2026-12-17)
+
+The owner's decisions (2026-12-17): one customer list on the home page instead of the name list and the order list; the customer page has the paid switch, the bill, past rounds and "delete all this customer's orders". No calculation changed: totals are sums of the order amounts, prizes come from the existing prize rules, and the paid mark is the same one the summary page sets.
+
+**Added**
+- Customer list (`src/components/customers/CustomerList.tsx`): search by part of a name; one card per customer with number of entries, total, "จ่ายแล้ว" / "ค้างจ่าย", and "ถูก x บาท" once results are entered; numbers listed underneath (tap to edit, as in Milestone 4), hidden per card or all at once ("ย่อทั้งหมด"). Desktop: two columns.
+- Customer page (`CustomerSheet.tsx`, opened from the customer's name): this round's total, entries, บน / โต๊ด / ล่าง and prize; paid switch; "ดูบิล"; "เพิ่ม/ลบเลข" (the existing per-customer sheet); rename; past rounds (date, entries, total, prize, paid); "ลบรายการทั้งหมดของลูกค้านี้" with a confirmation and an 8-second "เลิกทำ" that puts the orders and the paid mark back.
+- Store: `removeCustomerOrders(name)` and `setCustomerPaid(name, paid)` (the summary checkbox now goes through it).
+- `src/domain/customers.ts`: customer totals, search matching, a customer's past rounds (from `roundReport`, so the figures match the history page).
+- Tests: customers domain, delete-all with undo, paid by name (212 in total).
+
+**Changed**
+- Home page: the left name list with the "กรองตามรายชื่อ" dropdown is replaced by the search box; the separate order list is merged into the customer cards. Rename moved from the pencil icon to the customer page; renaming onto an existing name now shows that the two customers will be merged (before, it merged without a warning).
+- The bill's code moved from `SummaryTable` to `useBillSheet` unchanged (same slip, same image settings); on the home page it loads only when a customer page is opened.
+
+**Removed**
+- `CustomerSidebar.tsx`, `OrderTable.tsx`.
+
+**Measured** (production build, phone size, local server, cache off; M4 measured the same way)
+- JS downloaded on open: home 155.4 → 161.4 KB (the customer list and page, and the prize rules for the "ถูก" badge); other pages +1.3 to 1.5 KB. The bill (about 50 KB raw) downloads only when a customer page is opened.
+
 ### Milestone 4: Purchase entry (approved 2026-12-17)
 
 The owner's decisions (2026-12-17): an on-screen number pad; the bet type as 6 buttons plus a "ชุด (กลับเลข)" switch; quick amounts 5 10 20 50 100. No calculation changed: entries still go through `calculatePreviewOrders`, `validateNewOrder` and the store's staging, merging and totals.

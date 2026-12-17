@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Bill slip restyled (approved 2026-12-17)
+
+**Changed**
+- Bill slip in the same ivory and maroon style as the congratulation slip: a pearl card holding the amount and, under it, the PromptPay QR (260 px, white box with a gold border; payload unchanged), a banknote-style wave-rope watermark (different from the congratulation slip's rosette), a fine frame with corner gems, and a maroon band with "ขอให้โชคดี ถูกรางวัลงวดนี้นะคะ". Numbers still in typing order.
+- The amount now has its own full-width line and shrinks for long numbers (`fitAmount.ts`, with tests), so "บาท" stays on the card: before, from about 6,000 baht it ran past the box (reported by the owner). Checked with 440, 31,800 (15 rows) and 1,250,000.
+- The bill image is saved at JPEG quality 95% like the congratulation image (about 1–1.6 MB). Shared decorations moved to `slipArt.tsx`.
+
 ### Fixes from trying the preview (approved 2026-12-17)
 
 **Fixed**

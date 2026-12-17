@@ -1,5 +1,6 @@
 import { FitToWidth } from "@/components/ui/FitToWidth";
 import { CONGRATS_PAGE as P, congratsTier } from "./congratsTier";
+import { Diamond, Ornament, Rosette, SoftShadow } from "./slipArt";
 
 interface CongratulationSlipProps {
     selectedUser: any;
@@ -20,53 +21,6 @@ const baht = (n: number) => (n || 0).toLocaleString();
 /** " (บน) 10 (โต๊ด) 20" → [["บน", "10"], ["โต๊ด", "20"]] (display only). */
 const bets = (label: string): [string, string][] =>
     [...(label ?? "").matchAll(/\((บน|ล่าง|โต๊ด)\)\s*([\d,.]+)/g)].map((m) => [m[1], m[2]]);
-
-/** An engraved rosette: ellipses turned around one centre. */
-function Rosette({ size, color, petals = 36, ratio = 0.42, width = 1 }: { size: number; color: string; petals?: number; ratio?: number; width?: number }) {
-    const r = size / 2 - width;
-    return (
-        <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden style={{ display: "block" }}>
-            <g fill="none" stroke={color} strokeWidth={width}>
-                {Array.from({ length: petals }, (_, i) => (
-                    <ellipse key={i} rx={r} ry={r * ratio} transform={`rotate(${(180 / petals) * i})`} />
-                ))}
-                <circle r={r} />
-                <circle r={r * 0.62} />
-                <circle r={r * ratio} />
-            </g>
-        </svg>
-    );
-}
-
-function Diamond({ color, size = 9 }: { color: string; size?: number }) {
-    return <div aria-hidden style={{ width: size, height: size, backgroundColor: color, transform: "rotate(45deg)" }} />;
-}
-
-function Ornament({ color, width = 110 }: { color: string; width?: number }) {
-    return (
-        <div className="flex items-center justify-center gap-4" aria-hidden>
-            <div style={{ width, height: 1, backgroundColor: color }} />
-            <Diamond color={color} />
-            <div style={{ width, height: 1, backgroundColor: color }} />
-        </div>
-    );
-}
-
-/** A soft shadow made of see-through layers (box-shadow is not used, see above). */
-function SoftShadow({ radius }: { radius: number }) {
-    return (
-        <>
-            {[1, 2, 3, 4, 5, 6].map((k) => (
-                <div
-                    key={k}
-                    aria-hidden
-                    className="absolute"
-                    style={{ left: -k * 2, right: -k * 2, top: 6 + k * 2, bottom: -(6 + k * 4), borderRadius: radius + k * 3, backgroundColor: "rgba(80, 30, 25, 0.05)" }}
-                />
-            ))}
-        </>
-    );
-}
 
 /** A winner's congratulation card (redesigned 2026-12-17; card finish by prize, see congratsTier). */
 export const CongratulationSlip = ({ selectedUser, shareRef }: CongratulationSlipProps) => {

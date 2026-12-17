@@ -77,7 +77,7 @@ Audit date: 2026-12-16 · Baseline commit: `b9ca85d`
 * **Known problems:** rows filtered by name only (B5); a "print" handler exists but no button uses it. Recent commits show rendering on iPad has been fragile, so slip markup should change only with device testing.
 * **Since Milestone 6:** the on-screen preview is scaled down to fit narrow screens (`FitToWidth`, owner's choice); the slip markup and the share settings are unchanged. Checked: the image shared from a phone (preview at 0.51×) and from a desktop are identical, 2160 px wide (720 × 3).
 * **Risk:** Medium-high (customer-facing, money). **Must stay:** yes, and the slip's visual design should be treated as frozen unless asked.
-* **Redesigned 2026-12-17 (owner's request, after Milestone 7):** amount to pay and the PromptPay QR (280 px, error correction M) at the top, then the numbers in typing order with a total row. Image size unchanged.
+* **Redesigned 2026-12-17 (owner's request, after Milestone 7):** amount to pay and the PromptPay QR (280 px, error correction M) at the top, then the numbers in typing order with a total row. Image size unchanged. Restyled the same day: ivory page with a wave-rope watermark, pearl card with the amount (shrinks for long amounts) and the QR under it.
 
 ## F10. Settlement panel (สรุปการเงิน)
 * **Behavior:** total, 20 % commission, amount to pay to / receive from the dealer, received, outstanding, prize total.
